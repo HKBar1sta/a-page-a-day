@@ -1,0 +1,29 @@
+/* 疊牌 */
+.p-stack .pmsg{min-height:3rem;flex-wrap:wrap;align-content:flex-start} /* 預留兩行，牌陣才不會跳動；字大而訊息長時可以多一行 */
+.p-stack .pmsg>*{flex:0 0 100%}
+.p-stack .left{font-weight:400}
+.p-stack:not(.end) .pboard{display:flex;padding:0 .2rem}
+.p-stack .defs{position:absolute;width:0;height:0}
+.sk{position:relative;flex:none;margin:auto;width:calc(var(--w)*var(--bw));height:calc(var(--w)*var(--bh))}
+.sk .sh{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sk .sh g{opacity:.42}
+.sk .sh rect{fill:#06181C;transition:opacity .3s}
+.sk .t{position:absolute;display:block;width:calc(var(--w)*1.1034);height:calc(var(--w)*1.3621);transition:transform .12s,opacity .3s,visibility 0s}
+.sk .t svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
+.sk .fc{fill:#FBF3E2;stroke:#B9A67C;stroke-width:1}
+.sk .dim{fill:#23170C;opacity:0}
+.sk .no .dim{opacity:.4}
+.sk .ring{fill:none;stroke:var(--wine);stroke-width:5;opacity:0}
+.sk .sel{transform:translate(-4%,-6%)}
+.sk .sel .fc{fill:#F5D88F}
+.sk .sel .ring{opacity:1}
+.sk .tip .fc{fill:#F7DFA3}
+.sk .tip .ring{opacity:1;stroke-dasharray:9 6}
+.sk .tip.sel .ring{stroke-dasharray:none}
+.sk .off{opacity:0;pointer-events:none}
+.sk .t.off{visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+.sizes{margin:auto;width:100%;max-width:26rem;padding:.4rem;display:grid;gap:.6rem}
+.sizes button{display:grid;grid-template-columns:7rem 1fr;align-items:center;gap:.8rem;padding:.4rem .8rem;box-shadow:inset 0 0 0 2px var(--on);text-align:left;font-size:var(--t2);line-height:1.3}
+.sizes svg{display:block;width:100%;height:5.2rem}
+.sizes b{display:block;font:900 var(--t4)/1.2 var(--ming)}
+@media (max-width:359px){.p-stack:not(.end) .pboard{padding:0}.p-stack .pbar{gap:.2rem;padding-left:.4rem;padding-right:.4rem}.p-stack .pb{padding:.2rem 0}.sizes button{grid-template-columns:5rem 1fr}}

@@ -1,0 +1,58 @@
+/* 鋤大D：酒紅色台面。--cw 手牌的闊度、--pw 台中牌的闊度、--area 手牌區的高度、--mid 台中的最小高度、--lift 牌升起的高度，都由 bigtwo.js 量度後設定 */
+.p-bigtwo{--felt:var(--wine)}
+.bt{position:relative;isolation:isolate;min-height:100%;display:flex;flex-direction:column}
+/* 台布上的大花色，似舊海報的剪紙 */
+.bt-cloth{position:absolute;z-index:-1;inset:0;width:100%;height:100%;fill:rgba(0,0,0,.2)}
+.bt b,.bt i{font-style:normal}
+.bt-seats{flex:none;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:.2rem;padding:.2rem .4rem 0}
+.bt-seats li{min-width:0;padding:.2rem .2rem .4rem;text-align:center;border-bottom:.2rem solid transparent}
+.bt-seats p{display:flex;align-items:center;justify-content:center;gap:.2rem;font-size:var(--t1);line-height:1;font-weight:600;min-height:2.2em}
+.bt-seats .v{line-height:1}
+.bt-seats b{font:500 var(--t5)/.9 var(--num)}
+/* 字體放大或畫面窄時，留位給名字和數字 */
+html.huge .bt-seats p{gap:.1rem;font-size:min(var(--t1),5.4vw)} html.huge .bt-seats b{font-size:min(var(--t5),10vw)}
+@media (max-width:350px){.bt-seats b+span{display:none}}
+.bt-seats i{display:grid;place-items:center;height:2.2rem;font-size:var(--t2);font-weight:600;line-height:1}
+.bt-seats .now{background:var(--cream);color:var(--dark)}
+.bt-seats .one b{background:var(--sun);color:var(--dark);padding:0 .4rem}
+.bt-minis{display:flex;justify-content:center;gap:1px;height:2.2rem}
+.bt-mini{height:100%;width:auto;min-width:0;flex:0 1 auto}
+.bt-mid{flex:1 0 var(--mid);display:grid;grid-template-columns:auto 1fr;gap:.6rem;align-items:center;padding:.2rem .4rem;background:rgba(0,0,0,.2)}
+.bt-mid p{display:grid;white-space:nowrap;font-size:var(--t1);line-height:1.3;font-weight:600}
+.bt-mid p b{font:900 var(--t3)/1.2 var(--ming)}
+.bt-play{align-self:stretch;min-width:0;display:flex;justify-content:center;align-items:center;gap:.2rem}
+.bt-play svg{width:var(--pw,48px);flex:none}
+.bt-order p{text-align:center}
+.bt-order ol{list-style:none;display:flex;justify-content:space-around}
+.bt-order li{display:grid;justify-items:center;font-size:var(--t1);line-height:1.3}
+.bt-order svg{height:1.6rem;fill:var(--cream)}
+@media (max-width:350px){html.big .bt-order,html.huge .bt-order{display:none}}
+.bt-me{flex:none;display:flex;justify-content:space-between;align-items:center;padding:.2rem .4rem}
+.bt-me>b{font:900 var(--t2)/1 var(--ming);padding:.6rem .8rem}
+.bt-me.now>b{background:var(--cream);color:var(--dark)}
+.bt-me button{min-height:max(44px,2.2rem);padding:0 .8rem;font-size:var(--t1);font-weight:600;box-shadow:inset 0 0 0 2px var(--cream)}
+.bt-hand{flex:none;height:var(--area);display:flex;flex-direction:column;justify-content:center;padding:0 4px 4px}
+.bt-hand div{display:flex;justify-content:center}
+.bt-hand button{flex:none;width:calc(var(--cw) + 4px);padding:var(--lift) 2px 0;display:block}
+.bt-hand svg{display:block;width:100%;transition:transform .15s}
+.bt-hand [aria-pressed=true] svg{transform:translateY(calc(4px - var(--lift)));outline:4px solid var(--sun)}
+/* 畫面矮或字體大：縮窄各家和按鈕的一行，手牌才不會給推到畫面外 */
+.tight .bt-seats b{font-size:min(var(--t5),48px)}
+.tight .bt-seats i,.tight .bt-seats .bt-minis{height:min(2.2rem,40px)}
+.tight .bt-seats li{padding:.2rem .2rem 0}
+.tight .bt-me{padding:2px .4rem}
+.tight .bt-order,.tight .open br{display:none}
+.tight .bt-me button{min-height:44px;padding:0 .4rem}
+.tight .bt-me>b{padding:.4rem .6rem}
+.from0 .bt-play{animation:bt0 .25s ease-out}.from1 .bt-play{animation:bt1 .25s ease-out}.from2 .bt-play{animation:bt2 .25s ease-out}.from3 .bt-play{animation:bt3 .25s ease-out}
+@keyframes bt0{from{transform:translateY(2rem);opacity:.3}}
+@keyframes bt1{from{transform:translateX(2rem);opacity:.3}}
+@keyframes bt2{from{transform:translateY(-2rem);opacity:.3}}
+@keyframes bt3{from{transform:translateX(-2rem);opacity:.3}}
+.bt-end{border-top:2px solid var(--ink);margin-top:.8rem;text-align:left}
+.bt-end div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.2rem .6rem;padding:.4rem 0;border-bottom:2px solid var(--line)}
+.bt-end p{font-size:var(--t1);font-weight:600;line-height:1.3}
+.bt-end .bt-minis{justify-content:start;flex-wrap:wrap;height:auto;gap:3px 1px}
+.bt-end .bt-mini{height:2.4rem}
+.bt-end rect{stroke:#26140F;stroke-width:1.5}
+.p-bigtwo.end .seal{width:5.6rem;height:5.6rem;font-size:4.2rem}

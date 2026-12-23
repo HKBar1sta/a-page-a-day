@@ -1,0 +1,8 @@
+fonttools==4.67.0
+brotli==1.2.1
+# tests only
+pillow==12.3.0
+opencc-python-reimplemented==0.1.7
+# only for tools/make_calendar.py
+lunar_python==1.5.0
+lunardate==0.3.1

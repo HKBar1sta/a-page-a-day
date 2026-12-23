@@ -1,0 +1,56 @@
+/* 天九：黑牌放在綠枱上 */
+.p-tiengow{--felt:var(--leaf)}
+.p-tiengow .pboard{display:flex;flex-direction:column}
+.tg-table{flex:1 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:space-evenly;gap:.2rem;padding:.2rem .4rem}
+.tg-s{display:flex;flex-direction:column;align-items:center;min-width:0}
+.tg-s.s2{grid-area:1/2} .tg-s.s1{grid-area:2/1} .tg-s.s0{grid-area:2/2} .tg-s.s3{grid-area:2/3}
+.tg-s h2{font:600 var(--t1)/1.4 var(--body);white-space:nowrap}
+.tg-s h2 span{padding:0 .2rem}
+.tg-s.now h2 span{background:var(--on);color:var(--dark)}
+.tg-t{height:var(--ph);display:flex;gap:2px;align-items:center;justify-content:center}
+.tg-d{width:var(--pw)}
+.tg-d svg,.tg-c svg,.tg-o svg{display:block;width:100%}
+.tg-t.new{animation:tg-in .3s ease-out}
+@keyframes tg-in{from{transform:translateY(-.6rem);opacity:0}}
+/* 名稱和「最大」一行放不下時，「最大」落到第二行 */
+.tg-s p{min-height:1.4em;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .4rem;font:900 var(--t1)/1.4 var(--ming);white-space:nowrap}
+/* 位置不夠時：還沒有牌的地方不留空位，牌背不寫字，行距收窄，讓整張枱盡量不用捲動 */
+.tight .tg-s p:empty,.tight .tg-s .d{display:none}
+.tight .tg-s h2,.tight .tg-s p{line-height:1.25}
+.tight .tg-s h2,.tight .tg-s p,.tight+.tg-hand .v{font-size:min(var(--t1),5.4vw)}
+.tight .tg-s p{gap:0 .2rem}
+.tight .tg-s p b{padding:0 .1rem}
+.tight+.tg-hand{padding-top:.6rem}
+.tight .tg-t:empty{height:0}
+.tg-s p b{background:var(--sun);color:var(--dark);padding:0 .2rem;font-family:var(--body);font-weight:600}
+.tg-b{align-self:start;min-height:2.8rem;font-size:var(--t1);font-weight:600;line-height:1.25;box-shadow:inset 0 0 0 2px var(--on);margin-top:.2rem;padding:.2rem .4rem}
+/* 左右和上面的「返回」「說明」對齊 */
+.tg-b.order{grid-area:1/1;justify-self:start;margin-left:.4rem} .tg-b.deal{grid-area:1/3;justify-self:end;margin-right:.4rem}
+.tg-hand{flex:none;position:sticky;bottom:0;display:flex;justify-content:center;gap:var(--hg);padding:.8rem 4px .2rem;background:var(--felt);border-top:2px solid var(--on)}
+.tg-g{display:flex}
+.tg-c{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:var(--hw);min-height:calc(var(--hw)*2 + 3.5rem);padding:0;color:var(--on)}
+.tg-c svg{flex:none;width:var(--hw);transition:transform .15s}
+.tg-c .v{display:block;margin:.3rem auto 0;writing-mode:horizontal-tb;width:1.3em;font:900 var(--t1)/1.15 var(--ming);text-align:center;word-break:break-all}
+.tg-c[aria-pressed=true] svg{transform:translateY(-.6rem);outline:4px solid var(--sun);outline-offset:-1px;border-radius:7px}
+.tg-c[aria-pressed=true] .v{background:var(--sun);color:var(--dark)}
+.tg-end{margin:.2rem auto;border-collapse:collapse;font-size:var(--t2)}
+.tg-end th,.tg-end td{padding:.2rem .5rem;text-align:left;font-weight:600;white-space:nowrap}
+.tg-end tr+tr{border-top:1px solid currentColor}
+.tg-end .w{font-weight:900} .tg-end td:last-child{min-width:3rem}
+.phelp .tg-o{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(3.6rem,1fr));gap:.8rem .4rem}
+.phelp .tg-o.wide{grid-template-columns:repeat(auto-fill,minmax(4.8rem,1fr))}
+.phelp .tg-o li{display:flex;flex-direction:column;align-items:center;margin:0;line-height:1.3;font-size:var(--t1);text-align:center}
+.tg-o div{display:flex;gap:2px} .tg-o svg{width:2.2rem}
+.tg-o i{font-style:normal;font-weight:600} .tg-o b{font:900 var(--t2)/1.3 var(--ming);white-space:nowrap}
+/* 按鈕最多四個：字多的可以闊一點，三個字也是一行 */
+.p-tiengow .pbar{grid-auto-columns:minmax(max-content,1fr)}
+.p-tiengow .pb{white-space:nowrap}
+/* 窄手機：手牌兩行，每行四隻，名稱在牌的右邊 */
+@media (max-width:373.98px){
+  .p-tiengow .pb{font-size:var(--t1);padding:.2rem 0}
+  .p-tiengow .pbar{gap:.2rem;padding-left:.4rem;padding-right:.4rem}
+  .tg-hand{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem 0}
+  .tg-g{display:contents}
+  .tg-c{width:auto;min-height:0;flex-direction:row;align-items:flex-start;justify-content:center;gap:2px}
+  .tg-c .v{margin:0;width:1.15em}
+}

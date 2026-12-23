@@ -1,0 +1,13 @@
+# Private notes. Never commit.
+CLAUDE.local.md
+*.zip
+# Working papers: kept on this computer only (the repository is public)
+content-work/
+reviews/
+.venv/
+__pycache__/
+shots/
+.cache/
+# Hand-off notes: this computer only
+docs/STATUS.md
+docs/NEXT-prompt.md

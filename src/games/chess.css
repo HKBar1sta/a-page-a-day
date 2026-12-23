@@ -1,0 +1,25 @@
+/* 象棋：紙棋盤放在橙色桌上。--u 是一格的闊，--p 是盤外被吃棋子的大小，由 chess.js 量度 */
+.p-chess{--felt:var(--orange)}
+.p-chess .pmsg{min-height:3rem}
+/* 捲動條會蓋着最右一路的棋子，按不到 */
+.p-chess .pboard{scrollbar-width:none}
+.p-chess .pboard::-webkit-scrollbar{display:none}
+.xq{min-height:100%;display:grid;justify-content:center;align-content:center;grid-template-columns:calc(var(--u)*4.5) calc(var(--u)*4.5)}
+.xqb{grid-column:1/-1;position:relative;width:calc(var(--u)*9);height:calc(var(--u)*10);touch-action:manipulation}
+.paper{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pts{position:absolute;inset:0;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(10,1fr)}
+.pts button{position:relative;display:block;padding:0;min-width:0;min-height:0}
+.pts button>svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
+.pts .up{z-index:1}
+.pts button:focus-visible{outline:4px solid var(--ink);outline-offset:-2px;z-index:2}
+.pts .go{z-index:3}
+.go .man{animation:xqgo .3s ease-out}
+@keyframes xqgo{from{transform:translate(calc(var(--dx)*100px),calc(var(--dy)*100px))}}
+.lost{display:flex;align-items:center;gap:.2rem;height:calc(var(--p) + 6px);padding:0 .2rem;min-width:0}
+.lost span{display:flex}
+.lost svg{flex:none;width:var(--p);height:var(--p);display:block}
+.lost svg+svg{margin-left:calc(var(--p)*-.76)}
+.two .lost{grid-column:1/-1;height:calc(var(--p) + 16px)}
+.one .xqb{order:-1}
+.one .red{order:1;justify-content:flex-end}
+.none .lost{display:none}

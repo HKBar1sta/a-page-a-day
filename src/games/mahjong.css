@@ -1,0 +1,69 @@
+/* 打麻雀 */
+.p-mahjong .pmsg{min-height:3rem;flex-wrap:wrap;align-content:center}
+.p-mahjong:not(.end) .pboard{display:flex;flex-direction:column}
+.p-mahjong .table{flex:1 0 auto;display:flex;flex-direction:column;padding:0 8px}
+.p-mahjong i{font-style:normal;display:block;flex:none}
+.p-mahjong svg{display:block;width:100%}
+.p-mahjong .mt{width:24px}
+.p-mahjong .set{display:inline-flex;flex:none}
+.p-mahjong .info{position:sticky;top:0;z-index:1;background:var(--felt);display:flex;justify-content:space-between;font-size:var(--t1);font-weight:600;line-height:1.3;padding:0 .2rem}
+.p-mahjong .info .on{text-decoration:underline;text-decoration-color:var(--sun);text-decoration-thickness:3px;text-underline-offset:.2em}
+.p-mahjong .row{display:flex;flex-wrap:wrap;align-items:center;gap:0 .4rem;min-height:33px;font-size:var(--t1);line-height:1.3;border-top:1px solid #FBF3E244;border-left:6px solid transparent;padding-left:.2rem}
+.p-mahjong .row.on{border-left-color:var(--sun);background:#FBF3E21F}
+.p-mahjong .row.on .who{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em}
+.p-mahjong .wd{font:900 var(--t1)/1.2 var(--ming);background:var(--cream);color:var(--dark);width:1.35em;text-align:center}
+.p-mahjong .mid{flex:1 0 calc(1.3rem + 74px);min-height:0;display:flex;gap:8px;border-top:1px solid #FBF3E244;padding:.2rem 0}
+.p-mahjong .mid.old{flex-basis:88px}
+.p-mahjong .mid.bare{flex-basis:44px}
+.p-mahjong .pool{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px;overflow:hidden auto;scrollbar-width:none}
+.p-mahjong .pool::-webkit-scrollbar{display:none}
+.p-mahjong .pool .mt{width:28px}
+.p-mahjong .newest{flex:none;width:4.2rem;display:flex;flex-direction:column;align-items:center;font-size:var(--t1);font-weight:600;line-height:1.3;white-space:nowrap}
+.p-mahjong .last{width:42px;outline:4px solid var(--sun);border-radius:7px;margin-top:4px}
+.p-mahjong .mine{flex:none;position:sticky;bottom:0;background:var(--felt);padding:0 8px .2rem}
+.p-mahjong .mine.tall{position:static} /* 比牌桌還高時，不可貼着底部，否則上半部永遠看不到 */
+.p-mahjong .me .mt{width:26px}
+.p-mahjong .ready{flex:none;margin-left:auto;min-width:min(56px,calc((100% - 26px)/7));min-height:44px;background:var(--sun);color:var(--dark);font-size:min(var(--t1),5vw);font-weight:700;line-height:1.3}
+.p-mahjong .ready span{display:block;font-weight:500}
+.p-mahjong .me .ready{padding:0 .4rem}
+.p-mahjong .me .ready span{display:inline;margin-left:.4rem}
+.p-mahjong .hand{display:grid;gap:6px;padding-top:6px}
+.p-mahjong .hand div{display:flex;gap:2px;min-height:calc(min(56px,(100vw - 42px)/7)*1.333)}
+.p-mahjong .ht{flex:none;width:min(56px,calc((100% - 26px)/7));transition:transform .15s}
+.p-mahjong .ht.new{margin-left:12px}
+.p-mahjong .ht.sel{transform:translateY(-6px);outline:4px solid var(--sun);border-radius:8px}
+.p-mahjong .claims{display:flex;flex-wrap:wrap;gap:.4rem;padding:.2rem 0}
+.p-mahjong .claims .pb{flex:1 1 auto;min-width:44px;min-height:44px;background:var(--cream);color:var(--dark);box-shadow:none;padding:0 .4rem}
+.p-mahjong .claims .win{background:var(--sun)}
+.p-mahjong .claims .pass{background:none;color:var(--cream);box-shadow:inset 0 0 0 2px var(--cream)}
+.p-mahjong .claims .hint{outline:4px solid var(--sun);outline-offset:2px}
+.p-mahjong .claims .tiles{display:flex;align-items:center;justify-content:center;gap:.4rem}
+.p-mahjong .waits{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .4rem;padding:.2rem 0;font-size:var(--t1);line-height:1.3}
+.p-mahjong .wt .mt{width:30px}
+.p-mahjong .wt small{font-size:var(--t1)}
+html.huge .p-mahjong .row,html.huge .p-mahjong .info,html.huge .p-mahjong .newest,html.huge .p-mahjong .wd{font-size:min(var(--t1),5.4vw)}
+html.huge .p-mahjong .row{line-height:1.2}
+/* 按鈕按字數分闊度，大字在窄屏幕也不用轉行 */
+.p-mahjong .pbars .pbar{grid-auto-columns:auto}
+.p-mahjong .pbars .pb{font-size:min(var(--t2),6vw);white-space:nowrap}
+@media (max-width:360px){ /* 窄屏幕：牌與牌之間不留空，每張仍有 44px 闊 */
+  .p-mahjong .claims .mt{width:20px}
+  .p-mahjong .mine{padding:0 1px .2rem}
+  .p-mahjong .hand div{gap:0;min-height:58px}
+  .p-mahjong .ht,.p-mahjong .ready{width:calc((100% - 8px)/7);min-width:0}
+  .p-mahjong .ht.new{margin-left:8px}
+  .p-mahjong .ht.sel{outline-offset:-3px}
+}
+@media (max-height:600px){.p-mahjong .info{position:static}.p-mahjong .claims{padding:0;gap:.2rem}}
+/* 完局：印章和標題同一行，按鈕留在屏幕底部 */
+.p-mahjong.end .done{padding:.4rem 1.2rem 0}
+.p-mahjong .seal{width:4.4rem;height:4.4rem;font-size:3.2rem;margin:.4rem .8rem .4rem 0;vertical-align:middle}
+.p-mahjong .done h2{display:inline-block;vertical-align:middle}
+.p-mahjong .won{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem .6rem;background:var(--felt);margin:.4rem -1.2rem;padding:.6rem .4rem}
+.p-mahjong .won .mt{width:min(34px,9.4vw)}
+.p-mahjong .won .hit{outline:4px solid var(--sun);border-radius:6px;position:relative}
+.p-mahjong dl{max-width:18rem;margin:0 auto .4rem}
+.p-mahjong dl div{display:flex;justify-content:space-between;font-size:var(--t2);line-height:1.5;border-bottom:1px solid var(--line)}
+.p-mahjong dl .sum{font:900 var(--t3)/1.5 var(--ming);border-bottom:0}
+.p-mahjong .done .stack{position:sticky;bottom:0;background:var(--paper);margin-top:.4rem;padding:.4rem 0;gap:.4rem;grid-template-columns:repeat(auto-fit,minmax(5rem,1fr))}
+.p-mahjong .done .stack .btn{padding:.2rem;white-space:nowrap}
