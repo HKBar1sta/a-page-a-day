@@ -4,7 +4,7 @@ const GAMES={};
 let G=null,helping=false,broken=false;
 const timers=new Set();
 let pace=1; // 測試時設為 0，電腦不用等
-const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);guard(fn)},ms*pace);timers.add(t);return t};
+const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);because("act",()=>guard(fn))},ms*pace);timers.add(t);return t};
 const stopTimers=()=>{timers.forEach(clearTimeout);timers.clear()};
 const clone=x=>JSON.parse(JSON.stringify(x));
 
@@ -55,11 +55,12 @@ function play(o){
   const cls=`play p-${G} ${o.cls||""}`.trim(),bars=bar(o.bar2)+bar(o.bar),old=$("#app>.play");
   if(old&&old.className===cls&&!helping){ // 同一個遊戲：只換內容，保留捲動位置和讀屏的訊息欄
     const f=document.activeElement,d=f&&f.dataset&&f.dataset.g?f.dataset:null,key=d&&`[data-g="${d.g}"]${d.i!==undefined?`[data-i="${d.i}"]`:""}`,m=$(".pmsg"),b=$(".pboard"),y=b.scrollTop;
-    if(m.innerHTML!==o.msg)m.innerHTML=o.msg;b.innerHTML=o.board;b.scrollTop=y;$(".pbars").innerHTML=bars;
+    remember();if(m.innerHTML!==o.msg){m.innerHTML=o.msg;if(cause)appear(m,LIFT,.7)}b.innerHTML=o.board;b.scrollTop=y;$(".pbars").innerHTML=bars;
     if(key){const n=$(key)||$(".pbars button")||$("h1");n&&n.focus({preventScroll:true})}
     return}
   paint(`<div class="${cls}"><div class="ptop"><button class="back" data-g="_leave">返回</button><h1 tabindex="-1">${heading()}</h1><button class="size" data-g="_help">說明</button></div>
   <p class="pmsg" role="status">${o.msg}</p><div class="pboard">${o.board}</div><div class="pbars">${bars}</div></div>`);
+  if(cause){remember();fresh=performance.now();appear($(".pboard"),TURN,.35)}
 }
 // o={won,title,body,extra}：title 一句話；body 可放番數等；extra 是另一個按鈕
 function finished(o){
@@ -81,13 +82,14 @@ const refresh=()=>guard(()=>{if(stale){renew();return}stopTimers();helping?drawH
 function drawHelp(){
   paint(`<div class="play helping"><div class="ptop"><button class="back" data-g="_close">返回</button><h1 tabindex="-1">${heading()}</h1>${sizeBtn()}</div><div class="phelp">${GAMES[G].help()}<button class="btn" data-g="_close">明白了</button></div></div>`);
 }
-function openGame(id,arg){stopTimers();G=id;helping=broken=stale=false;guard(()=>GAMES[id].k.open(arg));if(!broken)refresh()}
+function openGame(id,arg){cause="";stopTimers();G=id;helping=broken=stale=false;guard(()=>GAMES[id].k.open(arg));if(!broken)refresh()}
 function leaveGame(){stopTimers();G=null;helping=false}
-function gameTap(g,data){
+const gameTap=(g,data)=>because(g==="undo"?"back":g==="new"||g==="fresh"?"deal":g==="old"||g[0]==="_"?"":"act",()=>tapped_(g,data));
+function tapped_(g,data){
   const m=GAMES[G];
-  if(g==="_leave"){location.hash=from;return}
+  if(g==="_leave"){goal=from;menu=false;location.hash=from;return}
   if(stale){renew();return}
-  if(g==="_help"||g==="_close"){stopTimers();helping=g==="_help";refresh();scrollTo(0,0);const h=$("h1");if(h)h.focus({preventScroll:true});return}
+  if(g==="_help"||g==="_close"){stopTimers();helping=g==="_help";refresh();scrollTo(0,0);const h=$("h1");if(h)h.focus({preventScroll:true});arrive(0);return}
   guard(()=>{
     if(g==="new"){broken=false;m.k.restart(data.i)}
     else if(g==="undo"){if(!m.k.undo())return}
@@ -116,5 +118,7 @@ function domino(d,back){
   const half=(n,y0)=>at[n].map(([x,y])=>`<circle cx="${x}" cy="${n===2&&y0?120-y:y+y0}" r="${n===1?10:n===4?8:6.800}" fill="${n===1||n===4||(d==="66"&&x<30)?R:W}"/>`).join("");
   return`<svg viewBox="0 0 60 120" aria-hidden="true">${base}${half(+d[0],0)}${half(+d[1],60)}</svg>`;
 }
+// 給一張牌的圖加上名稱，動畫才認得它（見 docs/GAMES.md）
+const named=(svg,m,from)=>svg.replace("<svg ",`<svg data-m="${m}"${from?` data-from="${from}"`:""} `);
 // 文字中間的花色小圖（字型沒有花色符號）
 const suitMark=x=>`<svg class="suit" viewBox="0 0 24 26" role="img" aria-label="${SUIT[x]}"><path d="${SUITP[x]}" fill="${x==="d"||x==="h"?"#A2362B":"#26140F"}"/></svg>`;

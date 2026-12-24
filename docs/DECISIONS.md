@@ -85,3 +85,16 @@ Left out on purpose: a few sensitive subjects, listed in the private notes. Addi
 | Every game can go back a step, never times, never scores against the reader | Claude, from the rule on pressure | |
 | 麻雀配對 (both kinds) stays as the easy game | Claude | |
 | Seven old questions reworded and two dropped after checking | Claude | Their pages did not bear them out |
+
+## Movement (24 December 2026)
+
+| Decision | Status | Reason |
+|---|---|---|
+| Add calm, easily understood movement throughout | Owner | The page was "generally devoid of animation" |
+| Pieces travel slowly (about .45 s) from where they were | Claude | So that the eye can follow; no source found for a figure for older readers |
+| The front-page drawings move once a visit (sun and junk, windows, bus, top tile) | Claude | It replaces the rule that nothing moves by itself; can be taken out alone (`scene` in `src/app.js`) |
+| The computers wait longer: 鋤大D .9 s (was .7), 打麻雀 1 s (was .55), 象棋 .8 s (was .5) | Claude | Each play has to come to rest before the next |
+| A second tap in the same place within .35 s is ignored when the first has changed the page | Claude | Two reviews: tapping twice could answer a question not yet seen |
+| 香港舊事: 「不是這個，再選一次」 takes the place of 「第一題，共五題」 for a moment | Claude | Three reviews: as an added line it moved the answers from under the finger and pushed the last behind the menu |
+| A wrong pair in 麻雀配對 settles down; the shake is gone. The seal no longer bounces | Claude | Mistakes are harmless; calm |
+| Nothing loops. No movement while a story is read, except the paragraph being read aloud | Claude | |

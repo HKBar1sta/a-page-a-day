@@ -1,7 +1,7 @@
 """All checks of the built index.html, in the system's WebKit. Run tools/build.py first.
 
     python3 tools/test.py            everything: the page's own parts and every game's tests, side by side
-    python3 tools/test.py layout     one part (content, layout, play, saved, shared, colour) or one game (stack, bigtwo ...)
+    python3 tools/test.py layout     one part (content, layout, play, saved, shared, colour) one game (stack, bigtwo ...) or motion
 Ends with ALL PASSED, or FAILED and a list.
 """
 import json, os, re, subprocess, sys, time
@@ -97,7 +97,7 @@ def play():
                 else:
                     a, x = p.js("(()=>{const w=BANKS[Q.kind].find(x=>x[0]===Q.key),a=w[0][w[1]];return[a,Q.opts.find(c=>c!==a)]})()"); right, wrong, nxt, box = f'[data-c="{a}"]', f'[data-c="{x}"]', "[data-act=nextq]", ".opts"
                 low[h] = max(low.get(h, -999), p.js(f'Math.round(document.querySelector("{box}").getBoundingClientRect().bottom+scrollY-document.querySelector("nav").getBoundingClientRect().top)'))
-                if r < 3: p.tap(wrong); check("再選" in p.text(".ask"), h + ": no word after a wrong answer")
+                if r < 3: p.tap(wrong); check("再選" in p.text(".step" if b == "t" else ".ask"), h + ": no word after a wrong answer")
                 p.tap(right)
                 if r == 0: check("答對了" in p.text(".why"), h + ": no answer shown")
                 p.tap(nxt)
@@ -247,8 +247,8 @@ def everything(names):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["--one"]: raise SystemExit(one(a[1]))
-    names = [n for n in list(PARTS) + GAMES if not a or any(n.startswith(x) for x in a)]
-    wrong = [x for x in a if not any(n.startswith(x) for n in list(PARTS) + GAMES)]
+    names = [n for n in list(PARTS) + ["motion"] + GAMES if not a or any(n.startswith(x) for x in a)]
+    wrong = [x for x in a if not any(n.startswith(x) for n in list(PARTS) + ["motion"] + GAMES)]
     if wrong: print("no such part:", *wrong); raise SystemExit(1)
     lost = [g for g in GAMES if not (ROOT / f"tools/tests/test_{g}.py").exists()]
     if lost: print("no test file for", lost); raise SystemExit(1)

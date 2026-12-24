@@ -401,9 +401,11 @@ const LEVELS=[
   {name:"普通",depth:3,ms:600,margin:12,slip:0,wide:0},
   {name:"用心",depth:20,ms:1000,margin:0,slip:0,wide:0,loose:8}]; // loose：開局頭幾步有點變化，不會每局一樣
 const HINT={depth:20,ms:600,margin:0,slip:0};
-const WAIT=500,SLICE=25; // 毫秒：先等一等，讓人看清上一步；每次思考多久便讓一讓畫面
+const WAIT=800,SLICE=25; // 毫秒：先等一等，讓人看清上一步；每次思考多久便讓一讓畫面
 let level=(l=>int(l,0,2)?l:1)(store.get("chess.level",1));
-let job=null,slide=0,mind=null;
+const GLIDE=500; // 棋子走一步要多久：比 WAIT 短，走完停一停，電腦才開始想
+let job=null,mind=null;
+let going=null; // 正在走的一步 {s, m, at 幾時開始, ate 吃了甚麼}：途中重畫，便由那裏走下去
 function ponder(s,lv,rand=Math.random){
   mind=mind||engine();const moves=choices(s).ok,info={best:0,depth:0,score:0};load(s,mind);
   let margin=lv.slip&&rand()<lv.slip?lv.wide:lv.margin;
@@ -420,13 +422,13 @@ function step(){
   job=null;const m=j.info.best;load(s);const p=E.B[from(m)],q=E.B[dest(m)];GAMES.chess.lib.last=j; // 測試用來看想了多久
   
   if(s.ask){s.ask=false;s.sel=from(m);s.hint=m;s.msg=["hint",p]}
-  else{commit(s,m);slide=m;load(s);const c=E.inCheck(0)?"Check":"";s.msg=s.over?["over"]:q?["took"+c,p,q]:["went"+c,p]}
+  else{going={s,m,at:performance.now(),ate:q};commit(s,m);load(s);const c=E.inCheck(0)?"Check":"";s.msg=s.over?["over"]:q?["took"+c,p,q]:["went"+c,p]}
   k.save();refresh();
 }
 function turn(){
   stopTimers();const s=k.s;if(s.over||(turnOf(s)===0&&!s.ask)){job=null;return} // 轉動電話時會再叫一次，先停舊的
-  if(job&&job.s===s&&job.ask===s.ask){later(step,0);return}
-  job=Object.assign(ponder(s,s.ask?HINT:LEVELS[level]),{s,ask:s.ask});later(step,s.ask?0:WAIT);
+  if(job&&job.s===s&&job.ask===s.ask){later(step,Math.max(0,job.due-performance.now()));return}
+  job=Object.assign(ponder(s,s.ask?HINT:LEVELS[level]),{s,ask:s.ask,due:performance.now()+(s.ask?0:WAIT)});later(step,s.ask?0:WAIT);
 }
 
 // ---------- 玩家 ----------
@@ -436,7 +438,7 @@ function tap(i){
   const{ok,long}=choices(s),p=(load(s),E.B[i]),m=s.sel<<7|i;
   if(s.sel>=0&&ok.includes(m)){
     s.sel=-1;s.hint=0;s.msg=["back"];k.mark(); // 退回來時便是這個樣子
-    commit(s,m);slide=m;load(s);s.msg=s.over?["over"]:[E.inCheck(1)?"thinkCheck":"think"];
+    going={s,m,at:performance.now(),ate:p};commit(s,m);load(s);s.msg=s.over?["over"]:[E.inCheck(1)?"thinkCheck":"think"];
   }else if(p&&p<8){
     s.hint=0;
     if(i===s.sel){s.sel=-1;s.msg=["drop"]}
@@ -481,22 +483,26 @@ const where=i=>`第${num(9-i%9)}路第${num(10-row(i))}行`; // 紅方慣例：�
 function draw(){
   const s=k.s,done=s.over&&outcome(s);
   if(s.over&&s.shown){
-    const e=ending(done);slide=0;
+    const e=ending(done);going=null;
     finished({won:done.win===0,title:e.title,body:`<p>${e.body}</p>`,extra:k.past.length?`<button class="btn line" data-g="undo">退一步再走</button>`:""});return}
   const mine=!s.over&&turnOf(s)===0,ok=mine&&s.sel>=0?choices(s).ok.filter(m=>from(m)===s.sel).map(dest):[],b=board(s);
+  const newly=going&&going.s===s&&cause&&!going.seen?dest(going.m):-1; // 剛走到哪裏：不動的時候，也要讓她看見那一格
+  const past=going?performance.now()-going.at:0;if(going&&(going.s!==s||!cause||past>=GLIDE||!moving()))going=null; // 沒有人走過（重新打開、關上說明）便不再滑
+  const slide=going?going.m:0;if(going)going.seen=true;
   let cells="";
   for(let i=0;i<90;i++){
     const p=b[i],can=ok.includes(i),sel=s.sel===i,tip=s.hint&&dest(s.hint)===i;let art="",say=p?(p<8?"紅":"黑")+glyph(p):can?"":"空位";
     s.last.forEach((m,w)=>{if(m&&(from(m)===i||dest(m)===i)){const here=dest(m)===i;art+=here?corners(3,20,w?BLACK:RED,6):corners(24,14,w?BLACK:RED,5);if(here&&p)say+=w?"，對手剛走":"，你剛走"}});
-    if(sel)art+=`<circle cx="50" cy="51" r="55" fill="${MARK}"/>`;
+    if(sel)art+=`<circle data-m="=k${i}" cx="50" cy="51" r="55" fill="${MARK}"/>`;
+    if(slide&&dest(slide)===i&&going.ate)art+=`<g class="ate">${piece(going.ate)}</g>`; // 被吃的棋子，等對方走到才消失
     if(p)art+=piece(p,sel||tip);
     if(tip)art+=p?`<circle cx="50" cy="50" r="46" fill="none" stroke="${MARK}" stroke-width="6"/><circle cx="50" cy="50" r="56" fill="none" stroke="${MARK}" stroke-width="6"/>`:`<circle cx="50" cy="50" r="36" fill="#E8B455" stroke="${MARK}" stroke-width="8"/><circle cx="50" cy="50" r="17" fill="none" stroke="${MARK}" stroke-width="7"/>`;
-    else if(can)art+=p?`<circle cx="50" cy="50" r="48" fill="none" stroke="${MARK}" stroke-width="11"/>`:`<circle cx="50" cy="50" r="19" fill="${MARK}" stroke="#EBD8AE" stroke-width="4"/>`;
+    else if(can)art+=p?`<circle data-m="=${s.sel}-${i}" cx="50" cy="50" r="48" fill="none" stroke="${MARK}" stroke-width="11"/>`:`<circle data-m="=${s.sel}-${i}" cx="50" cy="50" r="19" fill="${MARK}" stroke="#EBD8AE" stroke-width="4"/>`;
     if(can)say+=p?"，可以吃":"可以走到這裏";if(tip)say+="，提示";
-    const go=slide&&dest(slide)===i?` style="--dx:${from(slide)%9-i%9};--dy:${row(from(slide))-row(i)}"`:"";
+    const go=slide&&dest(slide)===i?` style="--dx:${from(slide)%9-i%9};--dy:${row(from(slide))-row(i)};--t:${-Math.round(past)}ms"`:"";
     cells+=`<button data-g="pt" data-i="${i}" aria-label="${where(i)}，${say}"${p&&p<8&&mine?` aria-pressed="${sel}"`:""}${sel||p&&can||go?` class="${sel||p&&can?"up":""}${go?" go":""}"`:""}${go}>${art?`<svg viewBox="0 0 100 100" aria-hidden="true">${art}</svg>`:""}</button>`;
   }
-  const shown=!!$(".xq"),at=shown?$(".pboard").scrollTop:0,arrived=slide?dest(slide):-1;slide=0;
+  const shown=!!$(".xq"),at=shown?$(".pboard").scrollTop:0,arrived=newly;
   // 被吃的棋子：同類疊在一起
   const lost=red=>{const g=[...s.gone].map(code).filter(p=>p<8===red).sort((x,y)=>y-x).reduce((o,p)=>{(o[p]=o[p]||[]).push(p);return o},{}),l=Object.values(g);
     return`<div class="lost ${red?"red":"black"}"${l.length?` role="img" aria-label="${red?"對手吃了":"你吃了"}：${l.map(a=>num(a.length)+"隻"+glyph(a[0])).join("、")}"`:""}>${l.map(a=>`<span>${a.map(p=>`<svg viewBox="4 3 92 96" aria-hidden="true">${piece(p)}</svg>`).join("")}</span>`).join("")}</div>`};

@@ -4,6 +4,85 @@ const mem={},store={full:false,
   raw(k){try{return k in mem?mem[k]:localStorage.getItem("mryy."+k)}catch(e){return null}},
   get(k,d){try{const v=store.raw(k);return v===null?d:JSON.parse(v)}catch(e){return d}}, // 讀不到或讀不懂，即是沒有進度
   set(k,v){const s=JSON.stringify(v);try{localStorage.setItem("mryy."+k,s);delete mem[k]}catch(e){mem[k]=s}store.full=Object.keys(mem).length>0}}; // full 會在首頁告訴讀者
+// ---------- 動畫 ----------
+// 每個動作都要答一件事：去了哪裏、由哪裏來、按了甚麼、完了沒有。說明見 docs/DESIGN.md
+// 先存檔和換好畫面，動畫才蓋在上面：不用等，也不會漏按；動畫出錯時，畫面只是不動
+const LIFT=160,SHIFT=220,TURN=260,TRAVEL=450,SCENE=1800; // 毫秒
+const SOFT="cubic-bezier(.2,.7,.3,1)",WALK="cubic-bezier(.4,0,.2,1)"; // SOFT 停下時放慢；WALK 起步也慢，走得遠的才看得清由哪裏去到哪裏
+const moving=()=>{try{return"animate" in Element.prototype&&!matchMedia("(prefers-reduced-motion:reduce)").matches}catch(x){return false}};
+// 每格都寫明開始和結束，完了不留痕跡：之後的樣子全由 CSS 決定
+function move(e,frames,ms,o){try{return e&&moving()?e.animate(frames,{duration:ms,easing:SOFT,...o}):null}catch(x){return null}}
+const effect=fn=>{try{return fn()}catch(x){console.warn(x)}}; // 量度位置也可能出錯：只是不動，不可連累畫面
+const appear=(e,ms=SHIFT,from=0)=>move(e,[{opacity:from},{opacity:1}],ms);
+// 一件東西的中心和闊度；f 是它所在的一格（手牌、枱面），同一格之內便以那一格為準，捲動時才不會誤以為牌動了
+function place(e){const r=e.getBoundingClientRect(),f=e.closest("[data-f]"),q=f?f.getBoundingClientRect():{left:0,top:0};return{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height,lone:!!e.closest(".new"),f:f?f.dataset.f:"",fx:q.left,fy:q.top}}
+// 由舊位置滑到現在的位置
+function slide(e,old,o={}){
+  if(!e||!old)return;const now=place(e);if(!now.w||e.parentNode.getAnimations().length)return; // 正在翻的牌只翻，不升：WebKit 把兩樣疊在一起會畫錯
+  const same=old.f&&old.f===now.f,dx=old.x-now.x-(same?old.fx-now.fx:0),dy=old.y-now.y-(same?old.fy-now.fy:0),s=o.scale||old.w/now.w,far=Math.hypot(dx,dy);
+  if(far<3&&Math.abs(s-1)<.05)return; // 版面自己調整的一兩點，不當作走過
+  if(!(same&&Math.abs(dx)<3&&far<=24))e=e.closest("[data-f=hand] button")||e; // 手上的牌：整個按鈕一起走，看見的和按中的永遠是同一張。只是升起或放下，按鈕便不動，免得蓋住上一行
+  if(same&&old.f==="hand"&&Math.abs(dy)>now.h*.5&&!old.lone){appear(e,SHIFT,.35);return} // 由一行去了另一行：在新位置淡入，不在其他牌上面走過
+  const t=getComputedStyle(e).transform,own=t==="none"?"":t+" ",up={...(far>24?{zIndex:e.matches("button")?1:5}:{}),...(o.ground?{backgroundColor:o.ground}:{})}; // 走得遠的要在其他牌之上，出到枱上的又在手牌之上
+  const b=e.closest(".pboard");if(b&&far>24){const r=b.getBoundingClientRect(),cut=y=>y<r.top||y>r.bottom;if(cut(now.y)||cut(now.y+dy)){appear(e);return}} // 有一頭在畫面外：不滑，只淡入
+  move(e,[{transform:`translate(${dx}px,${dy}px) ${own}scale(${s})`,opacity:o.fade?.2:1,...up},{transform:own+"scale(1)",opacity:1,...up}],far<=24?LIFT:same&&far<130?SHIFT:TRAVEL,far>24?{easing:WALK}:{});
+}
+// 為甚麼重畫：act 她按了或電腦走了，back 退一步，deal 新一局；空白即是沒有人走過（打開、轉動手機），甚麼也不動
+let cause="",noted=null;
+function because(why,fn){cause=why;try{return fn()}finally{cause=""}}
+// 換內容之前記下各件牌的位置；換好之後（未畫出來之前）由那裏滑過去。寫法見 docs/GAMES.md
+//   data-m 名稱，同名的各取最近的舊位置；「=」開頭的不會滑，只在新出現時淡入
+//   data-from 新出現的由哪裏來：data-at 記下的舊位置、data-seat 某一家，或 up（由上面放下）
+function remember(){try{note()}catch(e){noted=null;console.warn(e)}}
+function note(){
+  if(noted||!cause||!moving())return;
+  const w={why:cause,at:new Map(),mark:new Map(),v:new Map()};
+  app.querySelectorAll("[data-m]").forEach(e=>{const n=e.dataset.m,p=n[0]==="="?{}:place(e);if(!w.at.has(n))w.at.set(n,[]);w.at.get(n).push(p);if(e.dataset.at)w.mark.set(e.dataset.at,p)});
+  app.querySelectorAll("[data-v]").forEach(e=>w.v.set(e.dataset.f,e.dataset.v));
+  noted=w;queueMicrotask(()=>{noted=null;try{glide(w)}catch(e){console.warn(e)}});
+}
+function glide(w){
+  const all=[...app.querySelectorAll("[data-m]")];
+  if(w.why==="deal"){const h=all.filter(e=>e.closest('[data-f="hand"]')),gap=Math.min(35,480/h.length);
+    h.forEach((e,i)=>{move(e.closest("button")||e,[{opacity:0},{opacity:1}],SHIFT,{delay:i*gap,fill:"backwards"})});return}
+  const sorted=[...app.querySelectorAll("[data-v]")].filter(e=>w.v.has(e.dataset.f)&&w.v.get(e.dataset.f)!==e.dataset.v);sorted.forEach(e=>appear(e)); // 換了排列：整手牌淡入，不讓牌互相穿過
+  const act=w.why==="act",rest=[];
+  const pop=e=>{const n=e.dataset.m,d=e.dataset.from;if(!act||!d||w.at.has(n))return rest.push(e);
+    const m=w.mark.get(d),seat=m?null:$(`[data-seat="${d}"]`);
+    if(m){m.used=true;slide(e,m)}else if(seat)slide(e,{...place(seat),f:""},{scale:.6,fade:true});
+    else if(d==="up")rest.push(e);else appear(e)};
+  all.forEach(pop);
+  const pairs=[];rest.forEach(e=>{const n=e.dataset.m,old=w.at.get(n)||[];if(n[0]==="="){if(act&&!old.length)appear(e,LIFT);return}
+    if(sorted.some(f=>f.contains(e)))return;const p=place(e);pairs.push({e,at:p,near:old.map(o=>({o,d:Math.hypot(o.x-p.x,o.y-p.y)}))})});
+  const left=new Set(pairs),links=pairs.flatMap(p=>p.near.map(q=>({p,...q}))).sort((a,b)=>a.d-b.d);
+  const going=[];for(const{p,o}of links)if(left.has(p)&&!o.used){o.used=true;left.delete(p);going.push({p,o})}
+  // 手上的牌重新排過：會走過其他牌的一張（穿過最多的先），改為在新位置淡入，其餘的照樣靠攏
+  const row=going.filter(({p,o})=>o.f==="hand"&&p.at.f==="hand"&&!o.lone&&Math.abs(o.y-o.fy-p.at.y+p.at.fy)<=p.at.h*.5),jump=new Set();
+  for(;;){let most=0,who=null;for(const a of row)if(!jump.has(a)){const n=row.filter(b=>b!==a&&!jump.has(b)&&Math.abs(a.p.at.y-b.p.at.y)<a.p.at.h*.5&&(a.o.x-b.o.x)*(a.p.at.x-b.p.at.x)<0).length;if(n>most){most=n;who=a}}if(!who)break;jump.add(who)}
+  going.forEach(x=>jump.has(x)?appear(x.p.e.closest("button")||x.p.e,SHIFT,.35):slide(x.p.e,x.o));
+  if(act)left.forEach(({e})=>{if(e.dataset.from==="up"){const p=place(e);slide(e,{...p,y:p.y-22},{fade:true})}else appear(e)});
+}
+// 換了一頁：向前由右邊來，返回由左邊來，選單之間只是淡入
+const arrive=(dir,q)=>{fresh=performance.now();(q?app.querySelectorAll(q):[...app.children]).forEach(e=>move(e,[{opacity:.35,transform:`translateX(${dir*24}px)`},{opacity:1,transform:"none"}],TURN))};
+// 連按兩下：第一下已換了畫面，第二下在同一位置，便不算，免得按中未看清的按鈕。別處的按鈕照常
+let fresh=0,tapped={t:-1e4,x:0,y:0};
+function early(e){
+  if(!e.detail||e.target.closest&&e.target.closest("nav"))return false; // 鍵盤；選單不會換位置
+  const t=performance.now(),b=tapped,no=t-b.t<350&&fresh>=b.t&&Math.hypot(e.clientX-b.x,e.clientY-b.y)<40;
+  if(!no)tapped={t,x:e.clientX,y:e.clientY};return no;
+}
+try{matchMedia("(prefers-reduced-motion:reduce)").addEventListener("change",e=>{if(e.matches)document.getAnimations().forEach(a=>a.cancel())})}catch(e){} // 中途改為「減少動態效果」，立即停下
+// 首頁的圖畫：第一次看見時動一次，每次打開只有一次。list 的每項是 [甚麼, 由怎樣開始, 多久, 逐個相隔]；part 是露出多少才開始（不計選單蓋住的）
+const played=new Set(),watching=new Set();
+function scene(...a){effect(()=>scene_(...a))}
+function scene_(name,box,list,part=.3,deep=0){
+  const b=$(box);if(!b||played.has(name)||!moving()||!("IntersectionObserver" in window))return;
+  const room=innerHeight-$("nav").offsetHeight;part=Math.min(part,.8*room/(b.getBoundingClientRect().height||1)); // 手機橫放時，圖畫可能比畫面高
+  let a=[];try{const io=new IntersectionObserver(es=>{if(b.isConnected&&es.some(e=>e.isIntersecting&&e.intersectionRatio>=part)){io.disconnect();watching.delete(io);played.add(name);a.forEach(x=>moving()?x.play():x.cancel())}},{threshold:part,rootMargin:`0px 0px -${Math.round($("nav").offsetHeight+Math.min(deep*b.getBoundingClientRect().height,.9*room))}px`});
+  a=list.flatMap(([q,from,ms,gap=0])=>[...b.querySelectorAll(q)].map((e,i)=>move(e,[from,{transform:"none",opacity:1}],ms,{delay:i*gap,fill:"backwards"}))).filter(Boolean);
+  a.forEach(x=>x.pause());watching.add(io);io.observe(b)}catch(x){a.forEach(y=>y.cancel());throw x} // 看不出有沒有露出：不可停在開始的樣子
+}
+document.addEventListener("touchstart",()=>{},{passive:true}); // iPhone 要有這一句，按下去的樣子才會出現
 // ---------- 日曆（以香港時間計算） ----------
 const DAY=864e5,EPOCH=Date.UTC(2025,11,1);
 const hk=()=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Hong_Kong",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",hourCycle:"h23"}).formatToParts(new Date()),g=t=>+p.find(x=>x.type===t).value;return{y:g("year"),m:g("month"),d:g("day"),h:g("hour")}};
@@ -44,7 +123,7 @@ function heroArt(){
   return `<svg viewBox="0 135 390 445" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs><linearGradient id="sk" x2="0" y2="1"><stop offset="0" stop-color="#A2402D"/><stop offset=".4" stop-color="#B9563D"/><stop offset=".72" stop-color="#D37A4B"/><stop offset="1" stop-color="#E9AE6A"/></linearGradient></defs>
   <rect width="390" height="440" fill="url(#sk)"/>${s}
-  <circle cx="232" cy="268" r="44" fill="#EDBD62"/>
+  <circle class="sun" cx="232" cy="268" r="44" fill="#EDBD62"/>
   <path fill="#8A5F50" d="M-10 392L30 372L70 378L120 352L190 366L250 350L300 368L400 344V450H-10z"/>
   <path fill="#8C5A44" d="M-10 440L18 404L52 372L70 334L84 316L92 296L108 288L128 290L138 300L142 316L160 322L186 318L214 326L250 340L292 352L330 374L400 396V450H-10z"/>
   <path fill="#B98268" d="M92 296L108 288L128 290L126 304L112 312L118 330L98 352L92 380L70 392L78 350L84 316z M160 322L186 318L196 334L176 352L182 376L156 392L150 356z M214 326L250 340L244 360L222 380L226 350z"/>
@@ -54,22 +133,22 @@ function heroArt(){
   <path fill="#33491F" d="M-10 446L30 430L80 432L120 422L180 432L240 422L310 430L400 418V452H-10z"/>
   ${[[4,34,"#E6CDB4"],[24,26,"#CFA58F"],[46,42,"#EAD8BE"],[70,30,"#C98A74"],[92,38,"#E6CDB4"],[118,24,"#D8B39C"],[250,28,"#E6CDB4"],[272,40,"#CFA58F"],[298,30,"#EAD8BE"],[322,44,"#D8B39C"],[348,32,"#E6CDB4"],[372,40,"#C98A74"]].map(([x,h,c],i)=>`<g><rect x="${x}" y="${444-h}" width="20" height="${h+4}" fill="${c}"/><rect x="${x+14}" y="${444-h}" width="6" height="${h+4}" fill="#00000022"/><path d="M${x-1} ${444-h}h22v-4h-22z" fill="#7E2622"/>${Array.from({length:(h/11)|0},(_,k)=>`<path d="M${x+3} ${450-h+k*11}h3v5h-3zM${x+9} ${450-h+k*11}h3v5h-3z" fill="${(i+k)%3?"#2B5F5A":"#EDBD62"}"/>`).join("")}</g>`).join("")}
   <rect y="446" width="390" height="140" fill="#11545E"/>${w}
-  <g transform="translate(150 372) scale(1.12)">
+  <g transform="translate(150 372) scale(1.12)"><g class="junk">
    <path d="M6 116C40 126 90 126 122 112L132 100L118 104L10 104L-6 96z" fill="#3B1D16"/><path d="M-6 96L10 104L118 104L132 100L130 105C90 112 40 112 2 104z" fill="#8C4A2F"/>
    <path d="M30 104V20M66 104V-6M100 104V34" stroke="#3B1D16" stroke-width="3"/>
    ${[["M31 24Q8 50 10 92L46 94Q50 54 31 24","#7A2320"],["M67 -4Q34 40 38 92L90 94Q96 40 67 -4","#8E2D26"],["M101 38Q84 62 86 92L120 90Q122 62 101 38","#7A2320"]].map(([d,c])=>`<path d="${d}z" fill="${c}"/>`).join("")}
    <path d="M67 -4Q34 40 38 92L56 93Q48 44 67 -4z" fill="#B4513F"/><path d="M31 24Q8 50 10 92L22 93Q18 56 31 24z" fill="#A04234"/>
    <path d="M22 42L44 44M15 58L48 60M12 74L48 77M56 14L79 17M46 34L88 37M41 54L92 57M39 74L92 77M91 56L116 55M87 74L121 73" stroke="#4A1514" stroke-width="2"/>
    <path d="M4 122Q60 134 124 120L112 132Q60 140 20 131z" fill="#0A353E"/>
-  </g>
+  </g></g>
   ${leaf(20,560,22)}${leaf(70,574,16)}${leaf(360,568,18)}${flower(40,540,1.25)}${flower(82,562,.95)}${flower(352,556,1.05)}
   </svg>`;
 }
 function tongLau(){
   let o="";const r=rng(3);
   const fl=(y,k)=>{let g=`<rect x="0" y="${y}" width="218" height="86" fill="${k%2?"#C98F78":"#D5A28A"}"/><rect x="0" y="${y}" width="218" height="9" fill="#8C4A38"/>`;
-    for(let i=0;i<3;i++){const x=12+i*68,lit=(i+k*2)%3!==1;g+=`<rect x="${x}" y="${y+18}" width="54" height="44" fill="#17393C"/>`;for(let j=0;j<3;j++)g+=`<rect x="${x+3+j*17}" y="${y+21}" width="14" height="38" fill="${lit?(j===1?"#F2CB79":"#E8B455"):"#2F6A6C"}"/>`;g+=`<path d="M${x} ${y+38}h54" stroke="#17393C" stroke-width="3"/>`;
-      if(lit&&i===1)g+=`<path d="M${x+20} ${y+59}v-14q0 -4 4 -5a7 7 0 1 1 8 0q4 1 4 5v14z" fill="#4A1E1A"/>`}
+    for(let i=0;i<3;i++){const x=12+i*68,lit=(i+k*2)%3!==1;g+=`<rect x="${x}" y="${y+18}" width="54" height="44" fill="#17393C"/>`;const panes=f=>[0,1,2].map(j=>`<rect x="${x+3+j*17}" y="${y+21}" width="14" height="38" fill="${f(j)}"/>`).join("");g+=panes(()=>"#2F6A6C")+(lit?`<g class="lamp">${panes(j=>j===1?"#F2CB79":"#E8B455")}`:"")+`<path d="M${x} ${y+38}h54" stroke="#17393C" stroke-width="3"/>`;
+      if(lit&&i===1)g+=`<path d="M${x+20} ${y+59}v-14q0 -4 4 -5a7 7 0 1 1 8 0q4 1 4 5v14z" fill="#4A1E1A"/>`;if(lit)g+="</g>"}
     g+=`<rect x="0" y="${y+62}" width="224" height="5" fill="#6B1B1D"/>`;for(let x=4;x<220;x+=8)g+=`<rect x="${x}" y="${y+66}" width="2.4" height="17" fill="#7E2622"/>`;
     return g+`<rect x="0" y="${y+82}" width="224" height="4" fill="#6B1B1D"/>`};
   o+=fl(270,0)+fl(356,1)+fl(442,2)+`<rect y="528" width="218" height="112" fill="#8C4A38"/><rect x="14" y="552" width="88" height="88" fill="#F2CB79"/><rect x="118" y="552" width="86" height="88" fill="#26140F"/><path d="M4 548h108l8 16H-4z" fill="#A8452F"/><path d="M4 548h18l-2 16H-4zM40 548h18l1 16H39zM76 548h18l5 16H79z" fill="#EFD9CC"/>`;
@@ -87,11 +166,11 @@ function busArt(){
   <rect y="88" width="390" height="64" fill="#11545E"/>${w}
   <path d="M0 132Q90 112 190 134T390 128V210H0z" fill="#4F6A35"/><path d="M0 146Q100 130 200 146T390 142V160H0z" fill="#33491F"/>
   <path d="M0 160Q200 150 390 158V210H0z" fill="#5D3529"/><path d="M14 188h40M94 187h40M174 187h40M254 187h40M334 187h40" stroke="#EFD9CC" stroke-width="4"/>
-  <g transform="translate(299 -4) scale(-1 1)"><path d="M6 76Q6 62 22 62H186Q202 62 204 78L208 118V164H6z" fill="#F3E9D6"/><path d="M6 78Q6 62 22 62H186Q202 62 204 78z" fill="#A8452F"/><path d="M6 118H208V140H6z" fill="#A8452F"/><path d="M6 160H208V167H6z" fill="#6B1B1D"/>
+  <g class="bus"><g transform="translate(299 -4) scale(-1 1)"><path d="M6 76Q6 62 22 62H186Q202 62 204 78L208 118V164H6z" fill="#F3E9D6"/><path d="M6 78Q6 62 22 62H186Q202 62 204 78z" fill="#A8452F"/><path d="M6 118H208V140H6z" fill="#A8452F"/><path d="M6 160H208V167H6z" fill="#6B1B1D"/>
   ${win(14)}${win(46,"#7E2622")}${win(78)}${win(110,"#4F6A35")}
   <rect x="143" y="84" width="22" height="78" fill="#6B1B1D"/><path d="M146 88h16v34h-16zM146 127h16v31h-16z" fill="#8FB0AC"/><path d="M170 84h31l3 28h-34z" fill="#17393C"/><path d="M173 87h15l1 16h-16z" fill="#8FB0AC"/><circle cx="188" cy="99" r="6" fill="#26140F"/><path d="M178 112q2-8 10-8t11 8z" fill="#26140F"/>
   <rect x="26" y="64" width="112" height="17" rx="2" fill="#26140F"/>
-  <circle cx="203" cy="146" r="5" fill="#E8B455"/><circle cx="48" cy="166" r="17" fill="#26140F"/><circle cx="48" cy="166" r="7" fill="#C9A277"/><circle cx="184" cy="166" r="17" fill="#26140F"/><circle cx="184" cy="166" r="7" fill="#C9A277"/></g><text x="218" y="74" text-anchor="middle" font-family="MingD,serif" font-weight="900" font-size="14" fill="#FBF0D8" letter-spacing="2">30 調景嶺</text></svg>`;
+  <circle cx="203" cy="146" r="5" fill="#E8B455"/><circle cx="48" cy="166" r="17" fill="#26140F"/><circle cx="48" cy="166" r="7" fill="#C9A277"/><circle cx="184" cy="166" r="17" fill="#26140F"/><circle cx="184" cy="166" r="7" fill="#C9A277"/></g><text x="218" y="74" text-anchor="middle" font-family="MingD,serif" font-weight="900" font-size="14" fill="#FBF0D8" letter-spacing="2">30 調景嶺</text></g></svg>`;
 }
 // ---------- 麻雀牌 ----------
 const Z=["","東","南","西","北","中","發"];
@@ -179,7 +258,7 @@ const longRow=(w,b,fill)=>`<div class="say${Math.max(...w.split("，").map(x=>x.
 // 一疊麻雀牌：[牌, 橫, 直, 層]，下層先畫
 function pileArt(){
   const L=[["m1",0,0],["s5",1,0],["p8",2,0],["z2",3,0],["p2",0,1],["z7",1,1],["m9",2,1],["s7",3,1],["s3",0,2],["p5",1,2],["z1",2,2],["m6",3,2]].map(t=>[...t,0]).concat([["z6",.5,.5,1],["p1",1.5,.5,1],["m5",2.5,.5,1],["s8",.5,1.5,1],["z5",1.5,1.5,1],["p9",2.5,1.5,1],["s1",1.5,1,2]]);
-  return`<svg viewBox="-4 -16 254 262" aria-hidden="true">${L.map(([t,x,y,z])=>`<g transform="translate(${x*60-z*5} ${y*77-z*9})"><path d="M3 9h58v72H3z" fill="#26140F" opacity=".45"/><svg width="60" height="80">${tile(t)}</svg>${z<2&&!(z===1&&0)?`<rect x="1" y="1" width="58" height="77" rx="7" fill="#26140F" opacity="${z?.16:.42}"/>`:""}</g>`).join("")}</svg>`;
+  return`<svg viewBox="-4 -16 254 262" aria-hidden="true">${L.map(([t,x,y,z])=>`<g transform="translate(${x*60-z*5} ${y*77-z*9})"><g${z===2?' class="cap"':""}><path d="M3 9h58v72H3z" fill="#26140F" opacity=".45"/><svg width="60" height="80">${tile(t)}</svg>${z<2&&!(z===1&&0)?`<rect x="1" y="1" width="58" height="77" rx="7" fill="#26140F" opacity="${z?.16:.42}"/>`:""}</g></g>`).join("")}</svg>`;
 }
 // 各遊戲在列表上的介紹和小圖
 const GAME_LIST=[
@@ -205,6 +284,10 @@ function home(){
   <a class="band b2" href="#/idiom"><h2>成語填字</h2><p>這個成語，缺了哪一個字？</p>${q[0].length>5?longRow(q[0],q[1]):wordRow(q[0],q[1])}<span class="btn">開始猜</span></a>
   ${rows?`<section class="games"><h2>遊戲</h2>${rows}</section>`:""}
   <section class="foot"><button class="btn line" data-act="size">字體：${SN[sizeNow()]}（按此更改）</button></section>`;
+  scene("sea",".hero",[[".sun",{transform:"translateY(52px)",opacity:1},SCENE],[".junk",{transform:"translateX(-64px)",opacity:1},SCENE]]);
+  scene("pile",".b0",[[".cap",{transform:"translate(8px,-30px)",opacity:0},700]]);
+  scene("lamps",".b1",[[".lamp",{transform:"none",opacity:0},600,220]],0,.75); // 窗在下半：這一格露出四分三才開始
+  scene("bus",".b4>svg",[[".bus",{transform:"translateX(110px)",opacity:1},SCENE]],.8);
 }
 function gamesPage(){
   app.innerHTML=top_()+`<div class="head"><h1 tabindex="-1">遊戲</h1><p>不計時，不計分。隨時可以離開，下次再繼續。</p></div>
@@ -253,18 +336,20 @@ function old(){
   const hd=`<div class="game"><h1 tabindex="-1">香港舊事</h1>${sizeBtn()}</div>`;
   if(s.at>=SET){app.innerHTML=hd+`<div class="done"><div class="seal" aria-hidden="true">好</div><h2>五題全部完成</h2><p>${setsLeft("t")?"有空和家人說說當年的故事。":"全部題目都答過了，接着會由頭再來。"}</p><div class="stack"><button class="btn" data-act="tmore">再答五題</button><a class="btn line" href="#/">返回首頁</a></div></div>`;return}
   const[q,a,x,why,chat]=itemAt("t",s);if(!T.opts)T.opts=shuf([a,...x]);
-  app.innerHTML=hd+`<div class="quiz"><p class="step">第${num(s.at+1)}題，共五題</p><p class="ques">${q}</p><div role="status">${T.ok?`<div class="why"><b>${a}</b><p>答對了。${why}</p>${chat?`<p class="talk">${chat}</p>`:""}<button class="btn" data-act="tnext">${s.at===SET-1?"完成":"下一題"}</button></div>`:T.wrong.length?`<p class="ask">不是這個，再選一次。</p>`:""}</div>${T.ok?"":`<div class="pick4">${T.opts.map((c,i)=>`<button data-act="tans" data-i="${i}" ${T.wrong.includes(c)?"disabled":""}>${c}</button>`).join("")}</div>`}</div>`;
+  app.innerHTML=hd+`<div class="quiz"><p class="step"${T.wrong.length&&!T.ok?' role="status">不是這個，再選一次。':`>第${num(s.at+1)}題，共五題`}</p><p class="ques">${q}</p><div role="status">${T.ok?`<div class="why"><b>${a}</b><p>答對了。${why}</p>${chat?`<p class="talk">${chat}</p>`:""}<button class="btn" data-act="tnext">${s.at===SET-1?"完成":"下一題"}</button></div>`:""}</div>${T.ok?"":`<div class="pick4">${T.opts.map((c,i)=>`<button data-act="tans" data-i="${i}" ${T.wrong.includes(c)?"disabled":""}>${c}</button>`).join("")}</div>`}</div>`;
 }
 // ---------- 麻雀 ----------
-let M=null;const ALL=[..."mps"].flatMap(k=>[1,2,3,4,5,6,7,8,9].map(n=>k+n)).concat([1,2,3,4,5,6,7].map(n=>"z"+n));
+let M=null,shownMj=null;const ALL=[..."mps"].flatMap(k=>[1,2,3,4,5,6,7,8,9].map(n=>k+n)).concat([1,2,3,4,5,6,7].map(n=>"z"+n));
 function deal(kind){const n=kind==="hide"?6:10,p=shuf(ALL).slice(0,n);M={kind,t:shuf([...p,...p]),gone:[],sel:[],msg:kind==="hide"?"翻開兩張牌，看看是否相同。":"找出兩張相同的牌，逐張按下。",no:[],lock:false}}
 function mj(kind){
   if(!M||M.kind!==kind)deal(kind);
+  const face=new Map(shownMj===M?[...app.querySelectorAll(".board [data-i]")].map(e=>[e.dataset.i,e.dataset.up]):[]);shownMj=M;remember();
   const hide=kind==="hide",win=M.gone.length===M.t.length;
   const hd=`<div class="game"><h1 tabindex="-1">麻雀配對</h1>${sizeBtn()}</div><div class="tabs"><a href="#/mj" ${hide?"":'aria-current="page"'}>明牌（易）</a><a href="#/mj/hide" ${hide?'aria-current="page"':""}>暗牌（難）</a></div>`;
   if(win){app.innerHTML=hd+`<div class="done"><div class="seal" aria-hidden="true">好</div><h2>全部配對完成</h2><div class="stack"><button class="btn" data-act="deal">再玩一局</button><a class="btn line" href="#/mj${hide?"":"/hide"}">試試${hide?"明牌":"暗牌"}</a></div></div>`;if(document.activeElement===document.body)focusOn("[data-act=deal]");return}
   const f=document.activeElement,was=f&&f.dataset?f.dataset.act:"",at=was==="tile"?f.dataset.i:null; // 換了畫面，鍵盤和讀屏仍在同一張牌
-  app.innerHTML=hd+`<div class="mj"><p class="msg" role="status">${M.msg}</p><div class="board ${hide?"h":""}">${M.t.map((t,i)=>{const up=!hide||M.sel.includes(i)||M.gone.includes(i),g=M.gone.includes(i);return`<button data-act="tile" data-i="${i}" aria-pressed="${M.sel.includes(i)}" aria-label="${g?"已配對":up?tileName(t):"未翻開的牌"}" class="${g?"gone":""} ${M.sel.includes(i)?"sel":""} ${M.no.includes(i)?"no":""}" ${g?"disabled":""}>${tile(t,!up)}</button>`}).join("")}</div><button class="btn line" style="width:100%" data-act="deal">重新洗牌</button></div>`;
+  app.innerHTML=hd+`<div class="mj"><p class="msg" role="status">${M.msg}</p><div class="board ${hide?"h":""}" data-f="hand">${M.t.map((t,i)=>{const up=!hide||M.sel.includes(i)||M.gone.includes(i),g=M.gone.includes(i);return`<button data-act="tile" data-i="${i}" data-up="${+up}" aria-pressed="${M.sel.includes(i)}" aria-label="${g?"已配對":up?tileName(t):"未翻開的牌"}" class="${g?"gone":""} ${M.sel.includes(i)?"sel":""} ${cause&&M.no.includes(i)?"no":""}" ${g?"disabled":""}><span>${M.no.includes(i)||g?tile(t,!up):tile(t,!up).replace("<svg ",`<svg data-m="t${i}" `)}</span></button>`}).join("")}</div><button class="btn line" style="width:100%" data-act="deal">重新洗牌</button></div>`;
+  app.querySelectorAll(".board [data-i]").forEach(e=>{if(face.has(e.dataset.i)&&face.get(e.dataset.i)!==e.dataset.up)move(e.firstChild,[{transform:"scaleX(.1)"},{transform:"scaleX(1)"}],TURN)}); // 翻牌：轉的是外面的一層，因為 WebKit 會把只壓窄一邊的 svg 畫錯
   if(at!==null){const n=$(`[data-act=tile][data-i="${at}"]:not(:disabled)`)||$("[data-act=tile]:not(:disabled)");n&&n.focus({preventScroll:true})}
   else if(was)focusOn(`[data-act=${was}]`);
 }
@@ -274,14 +359,15 @@ function tapTile(i){
   M.sel.push(i);
   if(M.sel.length===1){M.msg=`這張是${tileName(M.t[i])}，請找另一張。`;return mj(M.kind)}
   const[a,b]=M.sel,me=M;
-  if(M.t[a]===M.t[b]){M.msg=`對了！一對${tileName(M.t[a])}。`;M.lock=true;mj(M.kind);setTimeout(()=>{me.gone.push(a,b);me.sel=[];me.lock=false;if(M===me&&onMj())mj(me.kind)},650)}
-  else if(M.kind==="hide"){M.msg=`${tileName(M.t[a])}和${tileName(M.t[b])}，不相同。`;M.lock=true;mj(M.kind);setTimeout(()=>{me.sel=[];me.lock=false;if(M===me&&onMj())mj(me.kind)},1900)}
+  if(M.t[a]===M.t[b]){M.msg=`對了！一對${tileName(M.t[a])}。`;M.lock=true;mj(M.kind);setTimeout(()=>{me.gone.push(a,b);me.sel=[];me.lock=false;if(M===me&&onMj()){because("act",()=>mj(me.kind));[a,b].forEach(i=>move($(`.board [data-i="${i}"]`),[{transform:"translateY(-6px)",opacity:1},{transform:"translateY(-14px)",opacity:0}],TRAVEL))}},650)}
+  else if(M.kind==="hide"){M.msg=`${tileName(M.t[a])}和${tileName(M.t[b])}，不相同。`;M.lock=true;mj(M.kind);setTimeout(()=>{me.sel=[];me.lock=false;if(M===me&&onMj())because("act",()=>mj(me.kind))},1900)}
   else{M.msg=`${tileName(M.t[a])}和${tileName(M.t[b])}不同，再找找看。`;M.no=[a,b];M.sel=[];mj(M.kind)}
 }
 const onMj=()=>location.hash.startsWith("#/mj");
 // ---------- 路由 ----------
 let from="#/game"; // 進入遊戲之前在哪一頁，按「返回」便回到那裏
 function route(keep){
+  watching.forEach(o=>o.disconnect());watching.clear();
   stopTalk();const[,a="",b,c]=location.hash.split("/"),games=typeof GAMES==="undefined"?{}:GAMES,on=a==="game"&&Object.hasOwn(games,b||"");
   if(typeof leaveGame==="function")leaveGame();
   document.body.classList.toggle("playing",on);if(!on)from=a?"#/game":"#/";
@@ -291,7 +377,10 @@ function route(keep){
   document.querySelectorAll("nav a").forEach(x=>x.dataset.k===at?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current"));
   if(!keep){scrollTo(0,0);const h=$("h1");h&&h.focus({preventScroll:true})}
 }
-addEventListener("hashchange",()=>route());
+// 只有在頁內按過才有動畫；用手勢返回時，手機自己已有一個
+let goal=null,menu=false;addEventListener("click",e=>{if(early(e)){e.preventDefault();e.stopPropagation();return}const a=e.target.closest&&e.target.closest('a[href^="#"]');goal=a?a.hash:null;menu=!!(a&&a.closest("nav"))},true);
+const deep=u=>{const p=(u.split("#")[1]||"").split("/").filter(Boolean);return p[0]==="idiom"||p[0]==="mj"?1:Math.max(1,p.length)};
+addEventListener("hashchange",e=>{const go=goal===location.hash,a=deep(e.oldURL),b=deep(e.newURL);goal=null;route();if(go)arrive(menu?0:b>a||b===a&&b>1?1:b<a?-1:0)});
 // 換了內容之後，把鍵盤和讀屏帶到下一個要用的地方，不捲動畫面
 const focusOn=q=>{const e=$(q);if(!e)return;e.focus({preventScroll:true});if(e.dataset.act&&e.closest(".why"))e.scrollIntoView({block:"nearest"})};
 app.addEventListener("click",e=>{
@@ -300,14 +389,16 @@ app.addEventListener("click",e=>{
   if(d.act==="size"){store.set("size",(sizeNow()+1)%3);setSize();if(document.body.classList.contains("playing")){refresh();return}document.querySelectorAll('[data-act=size]').forEach(x=>x.textContent=`字體：${SN[sizeNow()]}`+(x.classList.contains("btn")?"（按此更改）":""));if(b.classList.contains("btn"))b.scrollIntoView({block:"center"})}
   if(d.act==="read")talk?stopTalk():startTalk();
   if(d.act==="guess"){const g=guesses(d.k);g[d.n]=+d.i;store.set(d.k,g);b.parentNode.querySelectorAll("[data-act=guess]").forEach(x=>{x.classList.toggle("pick",x===b);x.setAttribute("aria-pressed",x===b)})}
-  if(d.act==="ans"){const w=BANKS[Q.kind].find(x=>x[0]===Q.key);if(d.c===w[0][w[1]]){Q.ok=true;answered(Q.kind,Q.key)}else Q.wrong.push(d.c);idiom(Q.kind);focusOn(Q.ok?"[data-act=nextq]":".opts button:not(:disabled)")}
-  if(d.act==="nextq"){step(Q.kind,Q.key);idiom(Q.kind);focusOn("h1");scrollTo(0,0)}
-  if(d.act==="more"){another(Q.kind);idiom(Q.kind);focusOn("h1");scrollTo(0,0)}
-  if(d.act==="tans"){const c=T.opts[+d.i],q=TRIVIA.find(x=>x[0]===T.key);if(c===q[1]){T.ok=true;answered("t",T.key)}else T.wrong.push(c);old();focusOn(T.ok?"[data-act=tnext]":".pick4 button:not(:disabled)")}
-  if(d.act==="tnext"){step("t",T.key);old();focusOn("h1");scrollTo(0,0)}
-  if(d.act==="tmore"){another("t");old();focusOn("h1");scrollTo(0,0)}
-  if(d.act==="deal"){deal(M.kind);mj(M.kind);focusOn("[data-act=tile]")}
-  if(d.act==="tile")tapTile(+d.i);
+  if(d.act==="ans"){const w=BANKS[Q.kind].find(x=>x[0]===Q.key);if(d.c===w[0][w[1]]){Q.ok=true;answered(Q.kind,Q.key)}else Q.wrong.push(d.c);const at=effect(()=>place(b));if(Q.ok)fresh=performance.now();idiom(Q.kind);focusOn(Q.ok?"[data-act=nextq]":".opts button:not(:disabled)");
+    if(Q.ok){effect(()=>slide($(".quiz .ok"),at,{scale:1}));appear($(".why p"),TRAVEL)}else{appear($(`.opts [data-c="${d.c}"]`),SHIFT,.6);appear($(".ask"),SHIFT,.7)}} // 選中的字由按鈕走到空格
+  if(d.act==="nextq"){step(Q.kind,Q.key);idiom(Q.kind);focusOn("h1");scrollTo(0,0);arrive(1,".quiz,.done")}
+  if(d.act==="more"){another(Q.kind);idiom(Q.kind);focusOn("h1");scrollTo(0,0);arrive(1,".quiz")}
+  if(d.act==="tans"){const c=T.opts[+d.i],q=TRIVIA.find(x=>x[0]===T.key);if(c===q[1]){T.ok=true;answered("t",T.key)}else T.wrong.push(c);const at=effect(()=>place(b));if(T.ok)fresh=performance.now();old();focusOn(T.ok?"[data-act=tnext]":".pick4 button:not(:disabled)");
+    if(T.ok){effect(()=>{const a=$(".why>b");slide(a,{...at,x:place(a).x},{scale:1,ground:getComputedStyle(document.body).backgroundColor})});document.querySelectorAll(".why>:not(b):not(.btn)").forEach(e=>move(e,[{opacity:0},{opacity:1}],SHIFT,{delay:TRAVEL*.7,fill:"backwards"}))}else{appear($(`.pick4 [data-i="${d.i}"]`),SHIFT,.6);appear($(".step"),SHIFT,.7)}} // 答案由按鈕升到說明的上面，走過了，說明才出現
+  if(d.act==="tnext"){step("t",T.key);old();focusOn("h1");scrollTo(0,0);arrive(1,".quiz,.done")}
+  if(d.act==="tmore"){another("t");old();focusOn("h1");scrollTo(0,0);arrive(1,".quiz")}
+  if(d.act==="deal"){fresh=performance.now();deal(M.kind);because("deal",()=>mj(M.kind));focusOn("[data-act=tile]")}
+  if(d.act==="tile")because("act",()=>tapTile(+d.i));
 });
 // 過了午夜再打開時，自動換上新一天
 let last=today().i;const newDay=()=>{if(!document.hidden&&today().i!==last){last=today().i;if(!location.hash.replace(/^#\/?/,""))route(true)}};

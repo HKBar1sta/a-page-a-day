@@ -46,7 +46,25 @@ Poster titles (`--poster`): WDXL Lubrifont TC. Headings and puzzle characters (`
 
 - One unit, `.2rem` (4px at 標準). Every gap is a multiple of it. Page margin 1.2rem. It grows with the text.
 - Square corners everywhere, except on real things that are round: tiles, cards, chessmen.
-- Movement answers a tap: a button goes down 2px, the seal lands, a tile lifts, a pair fades. Nothing moves by itself. With reduced motion there is none.
+- Movement: see below.
+
+## Movement
+
+Asked for by the owner on 24 December 2026: calm, and easily understood. Each movement in use answers one of four questions, or it is left out: where did it go, where did it come from, what did I press, is it finished. The front page's drawings are the one exception: they set the scene, once a visit.
+
+- **True.** A piece that is played, taken or discarded is seen going from where it was to where it is. (What is only tidied away or gathered fades or is simply gone: an old discard joining the row in 打麻雀, the reader's own tiles joining a set, a finished round in 天九 and 鋤大D, a captured chessman. A card that would cross others in the hand, or change its row, fades in at its new place.) When nobody has played (a game opened, the phone turned, the help page closed), no piece moves. 退一步 never looks like a move by another player.
+- **Calm.** Everything slows into place. No bounce, shake, flash or spin; nothing repeats.
+- **Never in the way.** The game is changed, saved and drawn first, and the movement laid on top. A piece on its way to the table never catches a tap meant for what is under it, and in a hand the whole button travels with its picture, so that what is seen and what is tapped are the same tile. Three things do wait, on purpose: a second tap in the same place within .35 s, when the first has changed the page, does nothing, so that tapping twice cannot press an unseen button; 麻雀配對 holds a pair .65 s, and two face-up tiles that differ 1.9 s, so that they can be seen; and the last pair in 疊牌 is seen to go before the seal comes.
+
+| Time | For |
+|---|---|
+| 120 to 160 ms | A button pressed, a tile lifted, a small shift |
+| 220 to 260 ms | The hand closing up, a tile turned over, a page or a line fading in |
+| 420 to 500 ms | A piece crossing the table, a chessman's move, a pair taken away, the seal. Slower than usual, so that the eye can follow |
+| .9 s | 提示 in 疊牌: the two tiles rise and settle, once |
+| up to 1.8 s | The drawings on the front page: the sun and the junk, the tile laid on the pile, the windows, the bus. Once a visit, when first in sight |
+
+Pages: going in, the page comes a little way from the right; coming back, from the left; from the menu, and to and from 說明, it fades in. The phone's own swipe back has its own movement, so the page adds none. While a story is read aloud the paragraph being read changes colour and is scrolled into view; otherwise nothing moves while reading. Other players in the card and tile games wait .8 to 1 s, so that each play has come to rest before the next. With the phone's 減少動態效果 (Reduce Motion) on there is no movement, and a pressed button dims instead. The code is in `src/app.js`, 動畫; the times are the constants there.
 
 ## Use
 
@@ -57,7 +75,7 @@ Poster titles (`--poster`): WDXL Lubrifont TC. Headings and puzzle characters (`
 - What is chosen is marked by more than colour: 已選, an underline, a raised tile or a ring.
 - At 特大 the names and counts on the game tables stop growing at 5.4% of the screen's width, so that the whole table stays in view.
 - No sideways scrolling from 320 to 430 wide at any text size.
-- Mistakes cost nothing: wrong answers are crossed out, every game has 退一步, a new game can be undone by 返回上一局.
+- Mistakes cost nothing: wrong answers are crossed out, every game but 麻雀配對 has 退一步, a new game can be undone by 返回上一局.
 
 ## Read for an iPhone web page
 

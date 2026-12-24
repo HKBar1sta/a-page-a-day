@@ -164,23 +164,23 @@ const minis=cards=>`<span class="bt-minis" role="img" aria-label="${cards.map(ca
 const bySuit=(a,b)=>suitOf(a)-suitOf(b)||low(a,b);
 function seat(p,t){
   const n=t.hands[p].length,now=t.turn===p,l=t.last[p];
-  return`<li class="${now?"now ":""}${n===1?"one":""}"><p><span class="v">${WHO[p]}</span><b>${n}</b><span>張</span></p>${now?`<i>想牌中</i>`:l?l.length?minis(l):`<i>過</i>`:`<i>未出牌</i>`}</li>`;
+  return`<li data-seat="p${p}" class="${now?"now ":""}${n===1?"one":""}"><p><span class="v">${WHO[p]}</span><b>${n}</b><span>張</span></p>${now?`<i>想牌中</i>`:l?l.length?minis(l):`<i>過</i>`:`<i>未出牌</i>`}</li>`;
 }
 const SUITROW=[...SUITS].map(x=>`<li><svg viewBox="0 0 24 26" aria-hidden="true"><path d="${SUITP[x]}"/></svg><span>${SUIT[x]}</span></li>`).join("");
-function middle(s,t,moved){
+function middle(s,t){
   if(!t.play)return`<div class="bt-mid open"><p><b>${s.log.length?"新一輪":"開局"}</b><span>${s.first&&!s.log.length?"第一手<br>要有階磚三":t.turn?`由${WHO[t.turn]}出牌`:"由你<br>隨意出牌"}</span></p><div class="bt-order"><p>花色由小到大</p><ol>${SUITROW}</ol></div></div>`;
   const{by,cards}=t.play,own=[...cards].sort(low);
-  return`<div class="bt-mid${moved?" from"+by:""}"><p><span>${WHO[by]}出</span><b>${NAME[classify(cards).type]}</b></p><div class="bt-play" role="img" aria-label="${own.map(cardName).join("、")}">${own.map(card).join("")}</div></div>`;
+  return`<div class="bt-mid" data-f="mid"><p><span>${WHO[by]}出</span><b>${NAME[classify(cards).type]}</b></p><div class="bt-play" role="img" aria-label="${own.map(cardName).join("、")}">${own.map(c=>named(card(c),c,"p"+by)).join("")}</div></div>`;
 }
 const CLOTH=`<svg class="bt-cloth" viewBox="0 0 390 470" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="${SUITP.s}" transform="translate(196 -36) rotate(9) scale(9.500)"/><path d="${SUITP.h}" transform="translate(-70 226) rotate(-9) scale(11)"/></svg>`;
-let shown=-1; // 上次畫到第幾手，只有新出的牌才會滑入
+let shown=-1; // 上次畫到第幾手
 function draw(){
   const s=k.s,t=table(s);if(s.over)return ending(s,t);
-  const mine=t.turn===0,v=view(s,0,t),hand=[...t.hands[0]].sort(s.sort==="suit"?bySuit:low),n=hand.length,news=shown!==s.log.length,moved=shown>=0&&s.log.length===shown+1&&s.log[shown].length>0;shown=s.log.length;
+  const mine=t.turn===0,v=view(s,0,t),hand=[...t.hands[0]].sort(s.sort==="suit"?bySuit:low),n=hand.length,news=shown!==s.log.length;shown=s.log.length;
   const cols=n>7?Math.ceil(n/2):n;
-  play({msg:s.msg,board:`<div class="bt">${CLOTH}<ul class="bt-seats">${[3,2,1].map(p=>seat(p,t)).join("")}</ul>${middle(s,t,moved)}
+  play({msg:s.msg,board:`<div class="bt">${CLOTH}<ul class="bt-seats">${[3,2,1].map(p=>seat(p,t)).join("")}</ul>${middle(s,t)}
 <div class="bt-me${mine?" now":""}"><b>${mine?"輪到你":"你的牌"}</b><button data-g="sort">排列：${s.sort==="suit"?"花色":"點數"}</button></div>
-<div class="bt-hand" role="group" aria-label="你的牌，${count(n)}張">${[hand.slice(0,cols),hand.slice(cols)].map(row=>row.length?`<div>${row.map(c=>`<button data-g="card" data-i="${c}" aria-label="${cardName(c)}" aria-pressed="${s.sel.includes(c)}">${card(c)}</button>`).join("")}</div>`:"").join("")}</div></div>`,
+<div class="bt-hand" data-f="hand" data-v="${s.sort}" role="group" aria-label="你的牌，${count(n)}張">${[hand.slice(0,cols),hand.slice(cols)].map(row=>row.length?`<div>${row.map(c=>`<button data-g="card" data-i="${c}" aria-label="${cardName(c)}" aria-pressed="${s.sel.includes(c)}">${named(card(c),c)}</button>`).join("")}</div>`:"").join("")}</div></div>`,
     bar:[pbtn("play","出牌",{main:mine&&!why(v,s.sel),off:!mine||!!why(v,s.sel)}),pbtn("pass","過",{off:!mine||!t.play}),pbtn("hint","提示",{off:!mine}),
       !k.past.length&&k.canReturn()?pbtn("old","上一局"):pbtn("undo","退一步",{off:!k.past.length})]});
   size(n,news);
@@ -207,7 +207,7 @@ function ending(s,t){
 function turn(){
   const s=k.s,t=table(s);if(s.over||t.turn===0)return;
   const n=s.log.length;
-  later(()=>{const now=table(k.s);if(k.s.log.length===n&&now.turn===t.turn&&now.winner===null)put(decide(view(k.s,t.turn,now)))},700); // 萬一有兩個計時器，也只走一步
+  later(()=>{const now=table(k.s);if(k.s.log.length===n&&now.turn===t.turn&&now.winner===null)put(decide(view(k.s,t.turn,now)))},900); // 萬一有兩個計時器，也只走一步
 }
 const only=msg=>{if(msg!==undefined)k.s.msg=msg;k.save();draw()}; // 只換畫面，不動正在等的電腦
 function chosen(v,sel){ // 每次點牌之後說的話

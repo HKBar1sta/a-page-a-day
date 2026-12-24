@@ -48,12 +48,16 @@ p,h1,h2{text-wrap:pretty}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;padding:.4rem 1.6rem;font-weight:600;font-size:var(--t2);line-height:1.3;background:var(--wine);color:var(--cream);text-align:center}
 .btn.light{background:var(--cream);color:var(--dark)}
 .btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
-.btn:active,.pb:active{transform:translateY(2px)}
+.btn,.pb,.size,.back,.tabs a,[data-g=sort],.tg-b,.opts button,.pick4 button,nav a{transition:transform .12s ease-out}
+.btn:active,.pb:active,.size:active,.back:active,.tabs a:active,[data-g=sort]:active,.tg-b:active,a:active>.in>.btn,a:active>.btn{transform:translateY(2px)} .pb[aria-disabled]:active{transform:none} .opts button:active,.pick4 button:active,nav a:active{transform:scale(.97)}
+.eps a:active,.tales a:active,.games a:active,.sizes button:active,.pick button:active,summary:active{opacity:.7}
 /* 底部選單 */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--dark);padding-bottom:env(safe-area-inset-bottom)}
 nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav a{height:var(--nav);display:flex;align-items:center;justify-content:center;font-size:min(var(--t2),6.4vw);font-weight:600;color:#F3E9D6}
-nav a[aria-current]{background:var(--orange);color:var(--dark);box-shadow:inset 0 .3rem 0 var(--cream)}
+nav a[aria-current]{position:relative;background:var(--orange);color:var(--dark)}
+nav a[aria-current]::before{content:"";position:absolute;inset:0 0 auto;height:.3rem;background:var(--cream);animation:bar .26s ease-out}
+@keyframes bar{from{transform:scaleX(.2)}}
 /* 首頁 */
 .hero{position:relative;height:45vh;background:var(--coral);overflow:hidden}
 html.big .hero{height:43vh} html.huge .hero{height:38vh}
@@ -135,6 +139,8 @@ html.big .hero{height:43vh} html.huge .hero{height:38vh}
 .serial>p{margin:.8rem 0 1rem;line-height:1.6}
 .serial>.btn{width:100%}
 .serial summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:3.2rem;margin-top:.8rem;font-weight:600;border-top:2px solid var(--cream);cursor:pointer}
+.serial [open]>.eps{animation:show .26s ease-out}
+@keyframes show{from{opacity:0}}
 .serial summary::-webkit-details-marker{display:none}
 .serial summary::after{content:"打開";text-decoration:underline;text-underline-offset:.2em} .serial [open]>summary::after{content:"收起"}
 .eps a{display:grid;grid-template-columns:3.8rem 1fr auto;align-items:center;min-height:4rem;border-top:1px solid #FBF3E280;gap:.4rem}
@@ -150,7 +156,7 @@ article{padding:.4rem 1.2rem 2rem}
 article .no{font:500 var(--t6)/1 var(--num);color:var(--title);display:block;letter-spacing:-.05em}
 article h1{font:900 var(--t5)/1.2 var(--ming);color:var(--head)}
 article .sub{margin:.2rem 0 1rem;line-height:1.5}
-article .p{line-height:1.9;margin-bottom:1.2rem}
+article .p{line-height:1.9;margin-bottom:1.2rem;transition:background-color .3s,color .3s,box-shadow .3s}
 article .p.on{background:var(--sun);color:var(--dark);box-shadow:0 0 0 .4rem var(--sun)}
 .note{background:var(--panel);padding:.8rem 1rem;margin-bottom:1.2rem;line-height:1.55}
 .read.on{position:sticky;top:calc(.4rem + env(safe-area-inset-top));z-index:2}
@@ -172,10 +178,13 @@ article .p.on{background:var(--sun);color:var(--dark);box-shadow:0 0 0 .4rem var
 .pick4 button{font:900 var(--t3)/1.25 var(--ming);min-height:3.4rem;padding:.4rem .8rem;background:var(--wine);color:var(--cream)}
 .pick4 button:disabled,.opts button:disabled{background:none;color:var(--soft);box-shadow:inset 0 0 0 2px var(--line);text-decoration:line-through;text-decoration-thickness:3px}
 .ask{margin:.8rem 0 .6rem;font-weight:600;line-height:1.5}
+@media (max-width:350px){html.huge .ask{min-height:3em}} /* 答錯的一句有兩行：先留位，答案才不會移開 */
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
 .opts button{font:900 var(--t5)/1 var(--ming);min-height:4.4rem;background:var(--wine);color:var(--cream)}
 @media (max-height:720px){.pick4{gap:.4rem;margin-top:.7rem}.pick4 button{min-height:3rem}.opts button{min-height:3.4rem}.ask{margin:.6rem 0 .4rem}.tabs{margin-bottom:.5rem}.tabs a{min-height:2.6rem}}
 .why{margin-top:1.2rem}
+.quiz .ok,.why>b{pointer-events:none} /* 途中不擋住按鈕 */
+[data-f=hand] button{position:relative} /* 走動時才可以在其他牌之上 */
 @media (max-height:720px){.say{line-height:1.4;padding:.5rem 1rem}.say.seven{padding:.5rem .6rem}.by{margin-top:.2rem}.quiz .step{margin-bottom:.3rem}}
 .why>b{display:block;font:900 var(--t4)/1.3 var(--ming);color:var(--good)}
 .why p{margin:.4rem 0 1.2rem;line-height:1.6}
@@ -183,20 +192,20 @@ article .p.on{background:var(--sun);color:var(--dark);box-shadow:0 0 0 .4rem var
 .why .btn{width:100%;scroll-margin-bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 1rem)} /* 不會藏在選單後面 */
 .done{text-align:center;padding:1.4rem 1.2rem 2.4rem}
 .done .btn{width:100%}
-.seal{display:inline-grid;place-items:center;width:8.4rem;height:8.4rem;background:var(--coral);color:var(--cream);font:400 6.4rem/1 var(--poster);transform:rotate(-5deg);margin:.6rem 0 1rem;animation:st .35s cubic-bezier(.2,1.6,.5,1)}
-@keyframes st{from{transform:rotate(-5deg) scale(1.7);opacity:0}}
+.seal{display:inline-grid;place-items:center;width:8.4rem;height:8.4rem;background:var(--coral);color:var(--cream);font:400 6.4rem/1 var(--poster);transform:rotate(-5deg);margin:.6rem 0 1rem;animation:st .42s cubic-bezier(.2,.7,.3,1)}
+@keyframes st{from{transform:rotate(-5deg) scale(1.25);opacity:0}}
 .done h2{font:900 var(--t4)/1.3 var(--ming)}
 /* 麻雀配對 */
 .mj{padding:0 1.2rem 2rem}
 .mj .msg{min-height:3.2rem;font-weight:600;display:flex;align-items:center;line-height:1.4}
 .board{--rows:4;--tw:max(48px,calc((100vh - 18.4rem)/var(--rows)*.75));display:grid;grid-template-columns:repeat(5,minmax(0,var(--tw)));justify-content:center;gap:.4rem;background:var(--deep);margin:0 -1.2rem 1.2rem;padding:1rem .8rem}
 .board.h{--rows:3;grid-template-columns:repeat(4,minmax(0,var(--tw)));gap:.6rem;padding:1rem 1.2rem}
-.board button{display:block;width:100%;transition:transform .15s,opacity .35s}
+.board button,.board span{display:block;width:100%}
 .board svg{display:block;width:100%;filter:drop-shadow(0 3px 0 #06262d)}
 .board .sel{transform:translateY(-6px);outline:5px solid var(--sun);border-radius:9px}
 .board .gone{opacity:0;pointer-events:none}
-.board .no{animation:sh .35s}
-@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.board .no{animation:down .42s ease-out}
+@keyframes down{from,45%{transform:translateY(-6px)}}
 /* 遊戲共用畫面 */
 body.playing nav{display:none}
 body.playing #app{max-width:720px;min-height:0;padding-bottom:0}
@@ -232,7 +241,7 @@ body.playing #app{max-width:720px;min-height:0;padding-bottom:0}
 /*GAMECSS*/
 .foot{padding:1.6rem 1.2rem 2rem;display:grid;gap:.8rem}
 .foot p{line-height:1.5}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.btn:active,.pb:active{transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.btn:active,.pb:active,.size:active,.opts button:active,.pick4 button:active,nav a:active,.back:active,.tabs a:active,[data-g=sort]:active,.tg-b:active,a:active>.in>.btn,a:active>.btn{transform:none;opacity:.7}}
 </style>
 </head>
 <body>

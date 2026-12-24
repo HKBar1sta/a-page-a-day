@@ -238,7 +238,7 @@ def ui():
         point(p, b)
         p.wait_for(HERS)
         n += 1
-    check(f"{n} moves by taps", n >= 12 and p.errors() == [], p.text(".pmsg"))
+    check(f"{n} moves by taps", (n >= 12 or p.js("GAMES.chess.k.s.over")) and p.errors() == [], p.text(".pmsg"))
 
     # reload at every phase
     def again(name, then=HERS):

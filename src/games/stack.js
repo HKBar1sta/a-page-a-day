@@ -167,8 +167,9 @@ function spots(at){
   const p=at.map(a=>a&&[a[0]/2-a[2]*DEEP/FW,a[1]/2*FH/FW-a[2]*DEEP/FW]),on=p.filter(Boolean),x0=Math.min(...on.map(a=>a[0])),y0=Math.min(...on.map(a=>a[1]));
   return{p:p.map(a=>a&&[a[0]-x0,a[1]-y0]),w:Math.max(...on.map(a=>a[0]))-x0+1+DEEP/FW,h:Math.max(...on.map(a=>a[1]))-y0+(FH+DEEP)/FW};
 }
-const tag=(s,i,here)=>["t",!here[i]?"off":why(net(places(s))[i],here)?"no":"",s.sel===i?"sel":"",s.hint&&s.hint.includes(i)?"tip":""].filter(Boolean).join(" ");
-const label=(s,i,here)=>shortName(face(s,i))+(why(net(places(s))[i],here)?"，未能拿":"");
+const leaving=new Map(); // 正在消失的一對：到完為止仍是選中的顏色
+const tag=(s,i,here)=>["t",!here[i]?"off"+(leaving.get(i)>performance.now()?" sel":""):why(net(places(s))[i],here)?"no":"",s.sel===i?"sel":"",s.hint&&s.hint.includes(i)?"tip":""].filter(Boolean).join(" ");
+const label=(s,i,here)=>shortName(face(s,i))+(why(net(places(s))[i],here)?"，未能拿":"")+(s.hint&&s.hint.includes(i)?"，提示":"");
 function boardHTML(s){
   const at=places(s),here=present(s),{p,w,h}=spots(at),n3=v=>+v.toFixed(4),layers=[];
   at.forEach((a,i)=>{if(a)(layers[a[2]]=layers[a[2]]||[]).push(i)});
@@ -186,7 +187,7 @@ function say(s){
 }
 const msgHTML=s=>`<span class="now">${say(s)}</span><span class="left">${BOARDS[s.size][s.b].name}，剩下 ${leftOf(s)} 張</span>`;
 function barList(s){
-  const stuck=!movesOf(s).length;
+  const stuck=!s.over&&!movesOf(s).length;
   return[pbtn("hint","提示",{off:stuck}),pbtn("mix","洗牌",{main:stuck}),
     !k.past.length&&k.canReturn()?`<button class="pb" data-g="old" aria-label="返回上一局">上一局</button>`:pbtn("undo","退一步",{off:!k.past.length}),pbtn("choose","新一局")];
 }
@@ -202,6 +203,7 @@ function patch(s){
   const here=present(s);
   shown.el.querySelectorAll(".t").forEach(e=>{
     const i=+e.dataset.i,c=tag(s,i,here);
+    if(here[i]&&e.disabled)effect(()=>e.getAnimations().forEach(a=>a.cancel())); // 退一步拿回來的牌：不再繼續消失
     if(e.className!==c){e.className=c;e.setAttribute("aria-label",label(s,i,here))}
     if(e.getAttribute("aria-pressed")!==String(s.sel===i))e.setAttribute("aria-pressed",s.sel===i);
     e.disabled=!here[i]});
@@ -218,7 +220,7 @@ function draw(){
   const same=shown&&shown.el.isConnected&&shown.key===keyOf(s);
   if(!same){
     play({msg:msgHTML(s),board:boardHTML(s),bar:barList(s)});
-    const el=$(".sk");shown={el,key:keyOf(s),bars:null};
+    const el=$(".sk");shown={el,key:keyOf(s),bars:null};if(cause)appear(el,320); // 新的牌陣，或洗過牌
   }
   patch(s); // 先寫訊息：訊息多佔一行時，牌陣可用的地方會少一點
   const c=getComputedStyle(shown.el);
@@ -237,6 +239,18 @@ function chooser(s){
     bar:[...(k.canReturn()?[pbtn("old","返回上一局")]:[]),pbtn("keep","繼續這一局",{main:true})]});
 }
 
+// ---------- 動畫 ----------
+const MEET=480,at_=i=>shown.el.querySelector(`.t[data-i="${i}"]`);
+// 拿走的一對：升起，互相靠近（最多半張多一點），才淡去，讓人看清是哪兩張
+function meet(...n){effect(()=>meet_(...n))}
+function meet_(i,j){
+  const a=at_(i),b=at_(j);if(!a||!b)return;
+  const p=place(a),q=place(b),d=Math.hypot(q.x-p.x,q.y-p.y)||1,go=Math.min(.6*p.w,Math.max(0,(d-p.w)/2))/d,x=(q.x-p.x)*go,y=(q.y-p.y)*go,on={visibility:"visible",zIndex:99};
+  [[a,1],[b,-1]].forEach(([e,k])=>{const there=`translate(${k*x}px,${k*y}px) translate(-4%,-6%)`;move(e,[{transform:"translate(-4%,-6%)",opacity:1,easing:WALK,...on},{transform:there,opacity:1,offset:.6,easing:"ease-in",...on},{transform:there,opacity:0,...on}],MEET,{easing:"linear"})});
+}
+// 提示：那一對慢慢升起再放下，只一次
+const nod=i=>effect(()=>move(at_(i).firstChild,[{transform:"none"},{transform:"translate(0,-9%)"},{transform:"none"}],900,{easing:"ease-in-out"}));
+
 // ---------- 玩家的動作 ----------
 function done(){k.save();refresh()}
 // 局面改變之前記下乾淨的一刻，退一步時便回到那裏
@@ -250,8 +264,9 @@ function tap(s,i){
   if(s.sel<0||face(s,s.sel)!==face(s,i)){s.sel=i;if(s.hint&&!s.hint.includes(i))s.hint=null;return done()}
   const j=s.sel;mark(s);
   s.here=[...s.here].map((c,n)=>n===i||n===j?"0":c).join("");s.msg={c:"pair",i};s.over=leftOf(s)===0;
-  if(!s.over)return done();
-  k.save();patch(s);later(refresh,320); // 讓最後一對牌淡去，才換上完成的一頁
+  [i,j].forEach(n=>leaving.set(n,performance.now()+MEET));
+  if(!s.over){done();meet(i,j);return}
+  k.save();patch(s);meet(i,j);later(refresh,moving()?MEET+40:0); // 讓最後一對牌淡去，才換上完成的一頁
 }
 function act(name,d){
   const s=k.s;
@@ -264,7 +279,7 @@ function act(name,d){
   if(name==="hint"){
     const h=hintFor(s);if(!h)return done();
     s.hint=h;if(!h.includes(s.sel))s.sel=-1;s.msg={c:"hint",i:h[0]};done();
-    h.forEach(i=>shown.el.querySelector(`[data-i="${i}"]`).scrollIntoView({block:"nearest"}));
+    h.forEach(i=>shown.el.querySelector(`[data-i="${i}"]`).scrollIntoView({block:"nearest"}));h.forEach(nod);
   }
 }
 const help=()=>`<div class="pick" role="group" aria-label="牌的數目">${SIZES.map(z=>`<button data-g="size" data-i="${z}" aria-pressed="${k.s.size===z}">${z} 張</button>`).join("")}</div>

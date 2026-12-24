@@ -10,8 +10,7 @@
 .tg-t{height:var(--ph);display:flex;gap:2px;align-items:center;justify-content:center}
 .tg-d{width:var(--pw)}
 .tg-d svg,.tg-c svg,.tg-o svg{display:block;width:100%}
-.tg-t.new{animation:tg-in .3s ease-out}
-@keyframes tg-in{from{transform:translateY(-.6rem);opacity:0}}
+.tg-d svg{pointer-events:none;position:relative}
 /* 名稱和「最大」一行放不下時，「最大」落到第二行 */
 .tg-s p{min-height:1.4em;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .4rem;font:900 var(--t1)/1.4 var(--ming);white-space:nowrap}
 /* 位置不夠時：還沒有牌的地方不留空位，牌背不寫字，行距收窄，讓整張枱盡量不用捲動 */
@@ -29,7 +28,7 @@
 .tg-hand{flex:none;position:sticky;bottom:0;display:flex;justify-content:center;gap:var(--hg);padding:.8rem 4px .2rem;background:var(--felt);border-top:2px solid var(--on)}
 .tg-g{display:flex}
 .tg-c{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:var(--hw);min-height:calc(var(--hw)*2 + 3.5rem);padding:0;color:var(--on)}
-.tg-c svg{flex:none;width:var(--hw);transition:transform .15s}
+.tg-c svg{flex:none;width:var(--hw)}
 .tg-c .v{display:block;margin:.3rem auto 0;writing-mode:horizontal-tb;width:1.3em;font:900 var(--t1)/1.15 var(--ming);text-align:center;word-break:break-all}
 .tg-c[aria-pressed=true] svg{transform:translateY(-.6rem);outline:4px solid var(--sun);outline-offset:-1px;border-radius:7px}
 .tg-c[aria-pressed=true] .v{background:var(--sun);color:var(--dark)}

@@ -397,7 +397,10 @@ const everyTile=s=>[...s.wall,...s.hands.flat(),...s.flowers.flat(),...s.melds.f
 // ---------- 畫面 ----------
 const k=keeper("mahjong",1,valid,()=>deal(k.s));
 const small=t=>`<i class="mt">${pic(t)}</i>`;
-const setsOf=(s,p)=>s.melds[p].map(m=>`<span class="set" role="img" aria-label="${DOING[m.k]||(m.k==="closed"?"暗槓":"槓")}：${meldTiles(m).map(nm).join("、")}">${meldTiles(m).map(small).join("")}</span>`).join("");
+let out_=""; // 上次畫面上剛打出的一張：有人要了，它便由那裏走到那一組
+// 一組牌之中，只有拿來的一張由牌桌走過去，其餘的在原位出現
+const setTiles=(m,p,i)=>{let hit=m.k==="closed"||m.k==="added"?-1:meldTiles(m).indexOf(out_);return meldTiles(m).map((t,j)=>`<i class="mt">${named(pic(t),`s${p}-${i}-${j}`,j===hit?"last":"")}</i>`).join("")};
+const setsOf=(s,p)=>s.melds[p].map((m,i)=>`<span class="set" role="img" aria-label="${DOING[m.k]||(m.k==="closed"?"暗槓":"槓")}：${meldTiles(m).map(nm).join("、")}">${setTiles(m,p,i)}</span>`).join("");
 const windBox=(s,p)=>`<b class="wd">${WIND[seatOf(s,p)]}</b>`;
 const cbtn=(a,label,aria,cls="")=>`<button class="pb ${cls}" data-g="do" data-i="${a}" aria-label="${aria}">${label}</button>`;
 function claimRow(s){
@@ -415,22 +418,23 @@ function draw(){
   const s=k.s;if(s.over){drawEnd(s);return}
   const mine=s.phase==="act"&&!s.turn,all=holding(s,0),own=kept(s),w=own?waits(s,own):[];
   const active=p=>p===s.turn&&s.phase!=="bu"&&!(pending(s)===0&&s.phase!=="act"&&s.phase!=="fwin");
-  const line=p=>`<div class="row${active(p)?" on":""}"><span class="who">${WHO[p]}</span>${windBox(s,p)}<span class="held">${s.hands[p].length+(p===s.turn&&s.drawn?1:0)}張</span>${setsOf(s,p)}${s.flowers[p].length?`<span class="fl">花 ${s.flowers[p].map(nm).join("")}</span>`:""}</div>`;
+  const line=p=>`<div data-seat="p${p}" class="row${active(p)?" on":""}"><span class="who">${WHO[p]}</span>${windBox(s,p)}<span class="held">${s.hands[p].length+(p===s.turn&&s.drawn?1:0)}張</span>${setsOf(s,p)}${s.flowers[p].length?`<span class="fl">花 ${s.flowers[p].map(nm).join("")}</span>`:""}</div>`;
   const pool=s.top?s.pool.slice(0,-1):s.pool,last=s.top&&s.pool[s.pool.length-1];
-  const one=(t,i,cls="")=>`<button class="ht${cls}${s.up===i?" sel":""}" data-g="t" data-i="${i}" aria-pressed="${s.up===i}" aria-label="${spoken(t)}${cls?"，剛摸到":""}">${pic(t)}</button>`;
+  const one=(t,i,cls="")=>`<button class="ht${cls}${s.up===i?" sel":""}" data-g="t" data-i="${i}" aria-pressed="${s.up===i}" aria-label="${spoken(t)}${cls?"，剛摸到":""}">${named(pic(t),t,"up"+(s.up===i?'" data-at="picked':""))}</button>`;
   const ready=w.length&&!(pending(s)===0&&live(s).length)?`<button class="ready" data-g="waits" aria-expanded="${s.show}">叫糊<span>${s.show?"收起":"看牌"}</span></button>`:"",room=all.length<14;
   const hand=all.map((t,i)=>one(t,i,s.drawn&&!s.turn&&i===all.length-1?" new":""));
   const asks=pending(s)===0?claimRow(s):"",strip=s.show&&w.length&&!asks?`<div class="waits" role="status"><b>可食</b>${w.map(x=>`<span class="wt" role="img" aria-label="${nm(x.t)}${x.ron?"":"，只限自摸"}">${small(x.t)}${x.ron?"":"<small>自摸</small>"}</span>`).join("")}</div>`:"";
   const skip=s.skip[0].length?`過水：下次摸牌前，不能食別家的${s.skip[0].map(nm).join("、")}。`:"";
   // 沒有擺出的牌時不用這一行，地方留給牌池；上面已寫明你坐哪個風
   const mineRow=s.melds[0].length||s.flowers[0].length||(ready&&!room)?`<div class="row me${active(0)?" on":""}"><span class="who">你</span>${setsOf(s,0)}${s.flowers[0].length?`<span class="set" role="img" aria-label="花牌：${s.flowers[0].map(nm).join("、")}">${s.flowers[0].map(small).join("")}</span>`:""}${room?"":ready}</div>`:"";
-  const board=`<div class="table"><div class="info"><span>${WIND[s.round]}圈</span><span${active(0)?` class="on"`:""}>你坐${WIND[seatOf(s,0)]}</span><span>牌牆 ${s.wall.length}</span></div>
+  const board=`<div class="table" data-f="table"><div class="info"><span>${WIND[s.round]}圈</span><span${active(0)?` class="on"`:""}>你坐${WIND[seatOf(s,0)]}</span><span>牌牆 ${s.wall.length}</span></div>
   ${[3,2,1].map(line).join("")}
-  <div class="mid${last?"":pool.length?" old":" bare"}"><div class="pool" role="img" aria-label="${pool.length?"已打出的牌："+pool.map(x=>nm(x[0])).join("、"):"未有人打牌"}">${pool.map(x=>small(x[0])).join("")}</div>
-  <div class="newest">${last?`<span>${WHO[last[1]]}打出</span><i class="last" role="img" aria-label="${nm(last[0])}">${pic(last[0])}</i>`:""}</div></div></div>
+  <div class="mid${last?"":pool.length?" old":" bare"}"><div class="pool" role="img" aria-label="${pool.length?"已打出的牌："+pool.map(x=>nm(x[0])).join("、"):"未有人打牌"}">${pool.map((x,i)=>`<i class="mt" data-m="=d${i}">${pic(x[0])}</i>`).join("")}</div>
+  <div class="newest">${last?`<span>${WHO[last[1]]}打出</span><i class="last" role="img" aria-label="${nm(last[0])}">${named(pic(last[0]),"d"+pool.length,(last[1]?"p"+last[1]:"picked")+'" data-at="last')}</i>`:""}</div></div></div>
   <div class="mine">${asks}${strip}${mineRow}
-  <div class="hand"><div>${hand.slice(0,7).join("")}</div><div>${hand.slice(7).join("")}${room?ready:""}</div></div></div>`;
+  <div class="hand" data-f="hand"><div>${hand.slice(0,7).join("")}</div><div>${hand.slice(7).join("")}${room?ready:""}</div></div></div>`;
   play({msg:phrases(s.tip||s.msg+offer(s)+skip),board,bar:[k.canReturn()?pbtn("old","返回上一局"):pbtn("undo","退一步",{off:!k.past.length}),pbtn("new","新一局"),pbtn("hint","提示",{off:pending(s)!==0}),pbtn("out","打出",{main:mine&&s.up>=0,off:!mine||s.up<0})]});
+  out_=last?last[0]:"";
   const box=$(".p-mahjong .pool"),b=$(".p-mahjong .pboard");
   if(box){const one=box.querySelector(".mt"); // 只露出完整的行，並且常常看到最新的一行
     if(one){const line=one.offsetHeight+2;box.style.maxHeight=Math.max(1,Math.floor((box.clientHeight+2)/line))*line-2+"px"}
@@ -458,7 +462,7 @@ function drawEnd(s){
 function turn(){
   stopTimers(); // 轉動手機等會重畫，不可留下兩個計時
   const s=k.s,p=pending(s);if(p===null||p===0)return;
-  later(()=>{step(k.s);if(k.s.phase==="draw")step(k.s);k.save();refresh()},s.phase==="act"?(s.how==="claim"?900:550):s.phase==="draw"||s.phase==="claim"?550:800);
+  later(()=>{step(k.s);if(k.s.phase==="draw")step(k.s);k.save();refresh()},s.phase==="act"?1000:800);
 }
 // 你決定了：記下退一步的位置，再走
 function choose(a){

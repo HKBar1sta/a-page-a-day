@@ -34,7 +34,7 @@ html.huge .bt-seats p{gap:.1rem;font-size:min(var(--t1),5.4vw)} html.huge .bt-se
 .bt-hand{flex:none;height:var(--area);display:flex;flex-direction:column;justify-content:center;padding:0 4px 4px}
 .bt-hand div{display:flex;justify-content:center}
 .bt-hand button{flex:none;width:calc(var(--cw) + 4px);padding:var(--lift) 2px 0;display:block}
-.bt-hand svg{display:block;width:100%;transition:transform .15s}
+.bt-hand svg{display:block;width:100%}
 .bt-hand [aria-pressed=true] svg{transform:translateY(calc(4px - var(--lift)));outline:4px solid var(--sun)}
 /* 畫面矮或字體大：縮窄各家和按鈕的一行，手牌才不會給推到畫面外 */
 .tight .bt-seats b{font-size:min(var(--t5),48px)}
@@ -44,11 +44,7 @@ html.huge .bt-seats p{gap:.1rem;font-size:min(var(--t1),5.4vw)} html.huge .bt-se
 .tight .bt-order,.tight .open br{display:none}
 .tight .bt-me button{min-height:44px;padding:0 .4rem}
 .tight .bt-me>b{padding:.4rem .6rem}
-.from0 .bt-play{animation:bt0 .25s ease-out}.from1 .bt-play{animation:bt1 .25s ease-out}.from2 .bt-play{animation:bt2 .25s ease-out}.from3 .bt-play{animation:bt3 .25s ease-out}
-@keyframes bt0{from{transform:translateY(2rem);opacity:.3}}
-@keyframes bt1{from{transform:translateX(2rem);opacity:.3}}
-@keyframes bt2{from{transform:translateY(-2rem);opacity:.3}}
-@keyframes bt3{from{transform:translateX(-2rem);opacity:.3}}
+.bt-play svg{pointer-events:none;position:relative}
 .bt-end{border-top:2px solid var(--ink);margin-top:.8rem;text-align:left}
 .bt-end div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.2rem .6rem;padding:.4rem 0;border-bottom:2px solid var(--line)}
 .bt-end p{font-size:var(--t1);font-weight:600;line-height:1.3}

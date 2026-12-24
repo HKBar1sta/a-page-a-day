@@ -202,23 +202,25 @@ function status(s,T){
 }
 
 // ---------- 畫面 ----------
-let shown=-1,ordering=false; // shown：上次畫到第幾手，用來只讓新出的牌滑入；ordering：正在看牌的大小
+let shown=-1,ordering=false; // shown：上次畫到第幾手；ordering：正在看牌的大小
 const full=x=>{const t=TILES[x];return t.civil||x===BIG6||x===SMALL3?t.name:`${t.name}，${num(+t.d[0])}點和${num(+t.d[1])}點`};
-function seatHTML(T,p,fresh_){
+function seatHTML(T,p){
   const k=T.trick,play=k&&k.plays.find(x=>x.seat===p),best=k&&k.best===p&&play,now=T.turn===p&&!(k&&k.done&&!T.leading);
-  const tiles=play?play.t.map(x=>`<span class="tg-d">${domino(TILES[x].d,play.down)}</span>`).join(""):"";
+  // 電腦墊的牌不寫是哪一隻，只寫哪一家、第幾輪、第幾隻
+  const name=(x,i)=>play.down&&p!==ME?`b${p}-${T.tricks.length-(k.done?1:0)}-${i}`:"x"+x;
+  const tiles=play?play.t.map((x,i)=>`<span class="tg-d">${named(domino(TILES[x].d,play.down),name(x,i),"p"+p)}</span>`).join(""):"";
   const word=play?(play.down?`墊${LIANG[play.t.length]}隻`:best?`<span>${k.s.name}</span><b>最大</b>`:shape(play.t).name):"";
-  return`<section class="tg-s s${p}${now?" now":""}" aria-label="${WHO[p]}"><h2><span>${WHO[p]}</span> ${T.dong[p]}棟</h2><div class="tg-t${fresh_?" new":""}" ${play?`role="img" aria-label="${play.down?`墊了${LIANG[play.t.length]}隻牌`:play.t.map(full).join("、")}"`:""}>${tiles}</div><p${play&&play.down?' class="d"':""}>${word}</p></section>`;
+  return`<section class="tg-s s${p}${now?" now":""}" aria-label="${WHO[p]}"><h2><span data-seat="p${p}">${WHO[p]}</span> ${T.dong[p]}棟</h2><div class="tg-t" data-f="t${p}" ${play?`role="img" aria-label="${play.down?`墊了${LIANG[play.t.length]}隻牌`:play.t.map(full).join("、")}"`:""}>${tiles}</div><p${play&&play.down?' class="d"':""}>${word}</p></section>`;
 }
 function draw(){
   ordering=false;
   const s=k.s,T=table(s);
   if(s.over){shown=-1;end(T);return}
-  const st=status(s,T),pause=isPause(s,T),mine=T.turn===ME&&!pause,t=T.trick,newest=s.moves.length!==shown&&t?t.plays[t.plays.length-1].seat:-1;
+  const st=status(s,T),pause=isPause(s,T),mine=T.turn===ME&&!pause,t=T.trick;
   // 每一組牌貼在一起，組與組之間留一線空位
-  const hand=arrange(T.hands[ME]).map(g=>`<div class="tg-g">${g.map(x=>`<button class="tg-c" data-g="pick" data-i="${x}" aria-pressed="${s.sel.includes(x)}" aria-label="${full(x)}">${domino(TILES[x].d)}<span class="v">${TILES[x].name}</span></button>`).join("")}</div>`).join("");
+  const hand=arrange(T.hands[ME]).map(g=>`<div class="tg-g">${g.map(x=>`<button class="tg-c" data-g="pick" data-i="${x}" aria-pressed="${s.sel.includes(x)}" aria-label="${full(x)}">${named(domino(TILES[x].d),"x"+x)}<span class="v">${TILES[x].name}</span></button>`).join("")}</div>`).join("");
   play({msg:st.msg,
-    board:`<div class="tg-table">${[2,1,0,3].map(p=>seatHTML(T,p,p===newest)).join("")}<button class="tg-b order" data-g="order">牌的<br>大小</button><button class="tg-b deal" data-g="${k.canReturn()?"old":"new"}">${k.canReturn()?"返回<br>上一局":"新<br>一局"}</button></div><div class="tg-hand${mine?"":" wait"}" role="group" aria-label="你的牌">${hand}</div>`,
+    board:`<div class="tg-table">${[2,1,0,3].map(p=>seatHTML(T,p)).join("")}<button class="tg-b order" data-g="order">牌的<br>大小</button><button class="tg-b deal" data-g="${k.canReturn()?"old":"new"}">${k.canReturn()?"返回<br>上一局":"新<br>一局"}</button></div><div class="tg-hand${mine?"":" wait"}" data-f="hand" role="group" aria-label="你的牌">${hand}</div>`,
     bar:[pbtn("go",st.go.label,{main:st.go.ok&&s.note!=="hintdown",off:!st.go.ok}),...(st.down?[pbtn("down","墊牌",{main:st.down.ok&&(!st.go.ok||s.note==="hintdown"),off:!st.down.ok})]:[]),pbtn("hint","提示",{off:!mine}),pbtn("undo","退一步",{off:!k.past.length})]});
   layout(t?t.n:1);
   if(shown!==s.moves.length){const b=$(".pboard");if(b.scrollHeight>b.clientHeight+1)b.scrollTop=t&&t.best===2?0:b.scrollHeight;shown=s.moves.length}

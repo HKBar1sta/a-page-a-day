@@ -34,3 +34,8 @@
 - 麻雀配對 at 特大: a picked tile rises 6px over a 4px gap.
 - The tests' "known limit" lists for 天九 and 打麻雀 on very small screens are broader than they need to be.
 - 天九: how the red and white pips of 天 are arranged in the two halves was not confirmed by a source.
+- From the reviews of the movement (24 December 2026), about the look at rest, not changed: at 特大 the junk on the front page is cropped above its hull; the date line on the front page is cut by the menu at 標準; blocked tiles in 疊牌 are dimmed below 4.5 to 1; the numeral on a laid-out flower tile in 打麻雀 is about 10 points; 鋤大D drops its key to the suits at 特大; the vertical titles may stand too close (check on an iPhone).
+- 麻雀配對 takes no tap for .65 s after a match.
+- At 特大 the questions of 香港舊事 grow little on a phone 390 wide: their size is already capped by the width at 標準.
+- From the last reviews (24 December 2026), not changed: 遊戲 shows only 疊牌 on its first screen; the bottom bar of 天九 has three or four buttons, so 提示 and 退一步 change places; 打麻雀 says 揀了 where the other games say 已選; some words split across lines (老地／方, 另／一個); no side insets for the notch when the phone is turned; the table of 鋤大D drops 4px when the message takes two lines; the taken pieces in 象棋 are small; the cloth pattern of 鋤大D is hard to make out.
+- To check on an iPhone: a reviewer says a web page can follow the phone's own text setting (`font: -apple-system-body`). Not tried here.

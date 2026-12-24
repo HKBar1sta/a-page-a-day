@@ -20,6 +20,8 @@
 .sk .tip .fc{fill:#F7DFA3}
 .sk .tip .ring{opacity:1;stroke-dasharray:9 6}
 .sk .tip.sel .ring{stroke-dasharray:none}
+.sk .t:not(:disabled){transition:transform .12s} /* 拿回來的牌立即看得清 */
+.sk .t:disabled{pointer-events:none} /* 正在消失的一對，不可擋住下面的牌 */
 .sk .off{opacity:0;pointer-events:none}
 .sk .t.off{visibility:hidden;transition:opacity .3s,visibility 0s .3s}
 .sizes{margin:auto;width:100%;max-width:26rem;padding:.4rem;display:grid;gap:.6rem}

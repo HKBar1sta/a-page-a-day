@@ -30,7 +30,11 @@ A computer player or a hint gets a view made for its seat (`view(state, seat)`):
 - The page is also shown dark (`prefers-color-scheme: dark`): use the variables, not fixed page colours, outside the board and pieces.
 - Formal written Chinese, Hong Kong characters (裏, 着, 台), short sentences, polite and calm. The computers are 上家 (left), 對家 (across), 下家 (right). No praise words beyond 好, no counts of wins, no money, no times, no "差一點".
 - Every button and piece has a spoken name (`aria-label` where the drawing has no text). Selected pieces have `aria-pressed="true"`.
-- Movement: small, under .35s, answers an act; none with reduced motion (already switched off globally).
+- Movement: the rule is in `docs/DESIGN.md`. A game that redraws its board only gives names; `play()` does the rest (象棋, 疊牌 and 麻雀配對 move their own pieces), and only when somebody has played (`cause` in `src/app.js`; set for taps and for `later`).
+  - `data-m="name"` on a piece (`named(svg, name, from)`). After a redraw a piece with the same name goes from its old place to its new one. Twins may share a name. A name starting with `=` never travels and fades in when new. In a button, put it on the drawing; inside `data-f="hand"` the whole button then travels, so that the tap and the picture stay together. Drawings on the table take no taps (`pointer-events:none`). Measuring a place can fail: outside `play()` wrap it in `effect`.
+  - `data-from`: where a new piece comes from: `up` (laid down from just above), a `data-at` mark noted before the redraw (`picked`, `last`), or a `data-seat`.
+  - `data-f="hand"` on an area: inside it, places are compared with the area, not the screen. `data-v` beside it: when it changes, the area fades in and no piece crosses it (a new sorting). The pieces in `hand` are dealt one by one on 新一局.
+  - The tests are in `tools/tests/test_motion.py`. For measuring a page at rest: `Page(still=True)`.
 - Language level: Safari 15.4. No `:has`, container queries, `structuredClone`, `Array.prototype.at`, top-level `await`, `toSorted`. The text font holds only characters found in the sources and stops the build at a symbol it lacks (♠, →, ✓): use words or SVG.
 - Comments say why, in Chinese like the rest of `src/`. No text from storage goes into HTML unless checked by `valid`.
 

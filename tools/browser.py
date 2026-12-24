@@ -23,14 +23,16 @@ static now(){return at+(R.now()-t0)}}window.Date=D})();"""
 
 
 class Page:
-    def __init__(self, width=390, height=780, init="", clock=None, dark=False):
-        """init: script run before the page's own. clock: an ISO time to start from. dark: the phone is set to dark."""
+    def __init__(self, width=390, height=780, init="", clock=None, dark=False, still=False):
+        """init: script run before the page's own. clock: an ISO time to start from. dark: the phone is set to dark.
+        still: the phone asks for reduced motion (also for measuring a page at rest)."""
         self.context = WebKit2.WebContext.new_ephemeral()
         content = WebKit2.UserContentManager()
         start = ERRORS + (CLOCK % json.dumps(clock) if clock else "") + init
         content.add_script(WebKit2.UserScript(start, WebKit2.UserContentInjectedFrames.TOP_FRAME,
                                               WebKit2.UserScriptInjectionTime.START, None, None))
         Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", dark)
+        Gtk.Settings.get_default().set_property("gtk-enable-animations", not still)
         self.view = WebKit2.WebView(web_context=self.context, user_content_manager=content)
         self.view.get_settings().set_enable_write_console_messages_to_stdout(True)
         self.window = Gtk.OffscreenWindow()
