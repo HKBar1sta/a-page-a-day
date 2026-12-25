@@ -137,6 +137,21 @@ def use():
     p.run(f"localStorage.setItem('mryy.people',{json.dumps(json.dumps([one(1, '甲', ['tel'], '+85220000008')]))})"); p.wait(400); p.tap("[data-p=take]"); p.wait(100)
     check(p.js("CONTACTS.people()[0].tel") == "+85220000008" and "請再按" in p.text(".c-err"), "a newer number is not put back"); failed.extend(p.errors()); p.close()
 
+    # a half-finished change must not bring back an old number
+    NEWER = f"localStorage.setItem('mryy.people',{json.dumps(json.dumps([one(1, '甲', ['tel'], '+85220000008')]))})"
+    p = Page(390, 660, init=put([one(1, "甲", ["tel"])])); p.goto(URL + "#/call/set/t1"); fill(p, name="乙"); p.tap("nav a"); p.wait(200)
+    p.goto(URL + "#/call/set/paste"); p.run(f"document.querySelector('textarea').value={json.dumps(json.dumps([one(1, '甲', ['tel'], '+85220000008')]))}"); p.tap("[data-p=read]"); p.wait(400); p.tap(".c-check input"); p.wait(400); p.tap("[data-p=take]"); p.wait(200)
+    p.goto(URL + "#/call/set/t1"); check(p.js("document.querySelector('[name=tel]').value") == "+852 2000 0008" and "沒有保留" in p.text(".head"), "an unfinished change from before is let go, and it is said"); p.wait(400); p.tap("form>button"); p.wait(200)
+    check(p.js("CONTACTS.people()[0].tel") == "+85220000008", "the newer number stays"); failed.extend(p.errors()); p.close()
+    p = Page(390, 660, init=put([one(1, "甲", ["tel"])])); p.goto(URL + "#/call/set/t1"); fill(p, name="乙"); p.run(NEWER); p.wait(400); p.tap("form>button"); p.wait(100)
+    check(p.js("CONTACTS.people()[0].tel") == "+85220000008" and "剛才改變" in p.text(".c-err"), "changed while the form was open: not written over")
+    p.goto(URL + "#/call"); p.run(NEWER.replace("0008", "0007")); p.run("dispatchEvent(new Event('storage'))"); check(hrefs(p, ".c-ways a") == ["tel:+85220000007"], "an open 聯絡 page follows a change", hrefs(p, ".c-ways a"))
+    check(p.js("(()=>{localStorage.setItem('mryy.people',JSON.stringify([{id:'a'.repeat(17),name:'甲',tel:'',ways:['wx'],wx:''}]));return CONTACTS.people().length})()") == 0, "an overlong id is not taken"); failed.extend(p.errors()); p.close()
+
+    # a save that is refused leaves no second copy behind
+    p = Page(390, 660, init="const S=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='mryy.room')throw new DOMException('full','QuotaExceededError');return S.call(this,k,v)};" + put([one(1, "甲", ["tel"]), 5])); p.goto(URL + "#/call/set/new"); before = p.js("localStorage['mryy.people']")
+    fill(p, name="乙", tel="20000001"); p.wait(400); p.tap("form>button"); p.wait(100); check("未能儲存" in p.text(".c-err") and p.js("localStorage['mryy.people']") == before and p.js("localStorage.getItem('mryy.bad.people')===null"), "refused: everything as it was"); failed.extend(p.errors()); p.close()
+
     # fifty at most, so that what is copied can always be pasted again
     p = Page(390, 660, init=put([one(i, "名" * 40, ["tel", "wa", "wx"], wx="微" * 80) for i in range(50)])); p.goto(URL + "#/call/set/copy"); check(p.js("document.querySelector('textarea').value.length") < 60000 and p.js("CONTACTS.people().length") == 50, "the longest possible text can be pasted")
     p.goto(URL + "#/call/set/new"); fill(p, name="甲", tel="20000000"); p.tap("form>button"); check("最多" in p.text(".c-err") and p.js("CONTACTS.people().length") == 50, "one more is refused, and it is said"); failed.extend(p.errors()); p.close()

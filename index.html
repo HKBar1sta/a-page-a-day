@@ -4200,17 +4200,17 @@ var CONTACTS=(()=>{ // var：這一段出錯時，首頁仍可知道它不存在
   // 有些打開方法未必在每部手機都有效，所以各有兩個，在「家人設定」可以更改
   const WA=[n=>`https://wa.me/${n}`,n=>`whatsapp://send?phone=${n}`],YT=["https://www.youtube.com/","youtube://"],WX="weixin://",WEATHER="https://www.hko.gov.hk/tc/home.htm";
   const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`); // 姓名是人手輸入的，不可當作程式碼
-  const good=x=>!!x&&typeof x==="object"&&typeof x.wx==="string"&&typeof x.id==="string"&&/^[a-z0-9]+$/.test(x.id)&&!["new","copy","paste"].includes(x.id)&&typeof x.name==="string"&&!!x.name&&typeof x.tel==="string"&&(x.tel===""||number(x.tel)===x.tel)&&x.name.length<=40&&x.wx.length<=80&&Array.isArray(x.ways)&&x.ways.length>0&&x.ways.every(w=>WAYS.some(y=>y[0]===w)&&(w==="wx"||!!x.tel));
+  const good=x=>!!x&&typeof x==="object"&&typeof x.wx==="string"&&typeof x.id==="string"&&/^[a-z0-9]{1,16}$/.test(x.id)&&!["new","copy","paste"].includes(x.id)&&typeof x.name==="string"&&!!x.name&&typeof x.tel==="string"&&(x.tel===""||number(x.tel)===x.tel)&&x.name.length<=40&&x.wx.length<=80&&Array.isArray(x.ways)&&x.ways.length>0&&x.ways.every(w=>WAYS.some(y=>y[0]===w)&&(w==="wx"||!!x.tel));
   function people(){const v=store.get("people",[]);return Array.isArray(v)?v.filter((x,i)=>good(x)&&v.findIndex(y=>good(y)&&y.id===x.id)===i):[]}
   // 要真的存進手機才算；只留在記憶中的，關閉後便沒有了
   function keep(k,v){store.set(k,v);if(!(k in mem))return true;delete mem[k];store.full=Object.keys(mem).length>0;return false}
   // 有讀不懂的資料，便先放在一旁；放不下，便甚麼也不改。多了資料之後，仍要有地方存遊戲和故事的進度
   function keepPeople(P){
-    const raw=store.raw("people");let whole=[];try{whole=JSON.parse(raw)}catch(x){whole=null}
+    const raw=store.raw("people"),aside=store.raw("bad.people"),back=(k,v)=>{try{v===null?localStorage.removeItem("mryy."+k):localStorage.setItem("mryy."+k,v)}catch(x){console.warn(x)}};let whole=[];try{whole=JSON.parse(raw)}catch(x){whole=null}
     if(raw!==null&&(!Array.isArray(whole)||people().length<whole.length)&&!keep("bad.people",raw))return false;
-    if(!keep("people",P))return false;
+    if(!keep("people",P)){back("bad.people",aside);return false}
     if(JSON.stringify(P).length<=(raw||"").length||room())return true;
-    try{raw===null?localStorage.removeItem("mryy.people"):localStorage.setItem("mryy.people",raw)}catch(x){console.warn(x)} // 放回較短的舊資料
+    back("people",raw);back("bad.people",aside); // 放回較短的舊資料
     return false;
   }
   // 照片之後仍要有地方存遊戲和故事的進度
@@ -4231,8 +4231,11 @@ var CONTACTS=(()=>{ // var：這一段出錯時，首頁仍可知道它不存在
 
   const bar=left=>`<div class="top">${left}${sizeBtn()}</div>`; // 「返回聯絡」和「緊急 999」在同一位置：連按兩下，只會返回
   const many=n=>(n===2?"兩":num(n))+"位";
+  let drawn=null; // 畫這一頁時的聯絡人
+  const again=()=>{if(!document.hidden&&$("[data-p=sos]",app)&&store.raw("people")!==drawn)list()};
+  addEventListener("storage",again);addEventListener("pageshow",again);document.addEventListener("visibilitychange",again);
   function list(){
-    const P=people();
+    const P=people();drawn=store.raw("people");
     app.innerHTML=bar(`<button class="size" data-p="sos">緊急 999</button>`)+`<div class="head"><h1 tabindex="-1">聯絡</h1>${P.length?"":`<p>還未加入聯絡人。請家人幫忙設定。</p><a class="btn" href="#/call/set">家人設定</a>`}</div>
     ${P.map(x=>`<section class="c-person"><div class="c-who">${picture(face(x.id),x.name)}<h2>${esc(x.name)}</h2></div><div class="c-ways">${x.ways.map((w,i)=>`<a class="btn${i?" line":""}" rel="noreferrer" href="${esc(href(x,w))}" aria-label="${WAYS.find(y=>y[0]===w)[1]}：${esc(x.name)}">${WAYS.find(y=>y[0]===w)[1]}</a>`).join("")}</div></section>`).join("")}
     ${P.some(x=>x.ways.includes("wa"))?`<p class="c-tip">按 WhatsApp 會打開對話，可以看訊息、寫訊息，也可以在那裏按電話圖示通話。</p>`:""}
@@ -4324,20 +4327,22 @@ var CONTACTS=(()=>{ // var：這一段出錯時，首頁仍可知道它不存在
     $("[data-tel]",f).textContent=n?"完整號碼："+shown(n):typed?"號碼未完整，或不正確。":"";
   }
   // 未儲存的內容也記下：按錯選單，或離開去抄電話號碼，回來時仍在
+  // 內容是按那一位當時的資料寫的：那一位後來改變了，便不可再用，否則會放回舊號碼
+  let base="";const asNow=id=>{const x=people().find(p=>p.id===id);return x?JSON.stringify(x):""};
   let typing=null,photo=null; // 記憶中的一份；未儲存的照片只留在這裏
   const dropDraft=()=>{try{localStorage.removeItem("mryy.draft")}catch(x){console.warn(x)}};
   const lastDraft=()=>typing||store.get("draft",null);
   function forget(id){const w=lastDraft();if(w&&w.id===id){typing=null;dropDraft()}if(photo&&photo.id===id)photo=null}
   function note(f){
-    const d=new FormData(f);typing={id:f.dataset.id||"new",name:d.get("name"),tel:d.get("tel"),ways:d.getAll("ways"),first:f.elements.first.value,wx:d.get("wx"),photo:!!photo&&photo.id===(f.dataset.id||"new")};
+    const d=new FormData(f);typing={id:f.dataset.id||"new",base,name:d.get("name"),tel:d.get("tel"),ways:d.getAll("ways"),first:f.elements.first.value,wx:d.get("wx"),photo:!!photo&&photo.id===(f.dataset.id||"new")};
     const ok=keep("draft",typing);if(!ok)dropDraft(); // 存不到，便不可留下較舊的一份
     $(".c-err",f).textContent=ok?"":"手機的儲存空間可能已滿。關閉前請先按「儲存」。";
   }
   function form(id){
     const x=id==="new"?{id:"",name:"",tel:"",ways:["tel"],wx:""}:people().find(p=>p.id===id);if(!x){location.replace("#/call/set");return}
-    const w=lastDraft(),half=!!w&&w.id===id&&["name","tel","first","wx"].every(k=>typeof w[k]==="string")&&Array.isArray(w.ways);
+    base=asNow(id);const w=lastDraft(),old=!!w&&w.id===id&&w.base!==base;if(old)forget(id);const half=!old&&!!w&&w.id===id&&["name","tel","first","wx"].every(k=>typeof w[k]==="string")&&Array.isArray(w.ways);
     draft=half&&photo&&photo.id===id?photo.src:x.id?face(x.id):"";asking=false;const y=half?w:{...x,tel:shown(x.tel),first:x.ways[0]};
-    app.innerHTML=top_("#/call/set","取消")+`<div class="head"><h1 class="m" tabindex="-1">${x.id?"更改聯絡人":"加入聯絡人"}</h1>${half?`<p>剛才未儲存的內容仍在這裏。不要的話，請按「取消」。${w.photo===true&&!(photo&&photo.id===id)?"照片要重新選擇。":""}</p>`:""}</div>
+    app.innerHTML=top_("#/call/set","取消")+`<div class="head"><h1 class="m" tabindex="-1">${x.id?"更改聯絡人":"加入聯絡人"}</h1>${half?`<p>剛才未儲存的內容仍在這裏。不要的話，請按「取消」。${w.photo===true&&!(photo&&photo.id===id)?"照片要重新選擇。":""}</p>`:old?"<p>這位聯絡人的資料之後改變了，所以未儲存的內容沒有保留。</p>":""}</div>
     <form class="stack c-pad" data-id="${x.id}" novalidate>
       <label>姓名或稱呼<input name="name" maxlength="20" autocomplete="off" value="${esc(y.name)}"></label>
       <label>電話號碼<input name="tel" type="tel" maxlength="40" autocomplete="off" value="${esc(y.tel)}"></label><p data-tel role="status" class="c-tel"></p><p>香港號碼只需寫八個數字。其他地方要先寫 + 和國際區號，例如內地是 +86。</p>
@@ -4368,6 +4373,7 @@ var CONTACTS=(()=>{ // var：這一段出錯時，首頁仍可知道它不存在
     if(!tel&&ways.some(w=>w!=="wx"))return say("打電話和 WhatsApp 都需要電話號碼。");
     const P=people(),id=f.dataset.id||Date.now().toString(36),x={id,name,tel,ways,wx:d.get("wx").trim()},at=P.findIndex(p=>p.id===id);
     if(at<0&&f.dataset.id)return say("這位聯絡人已經刪除。請按「取消」返回。");
+    if(f.dataset.id&&asNow(id)!==base)return say("這位聯絡人的資料剛才改變了。請按「取消」，再按「更改」。");
     if(at<0&&P.length>=CROWD)return say(`最多可以有${num(CROWD)}位聯絡人。`);
     if(at<0)P.push(x);else P[at]=x;
     if(!keepPeople(P))return say("未能儲存。手機的儲存空間可能已滿。");
