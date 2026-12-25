@@ -17,7 +17,7 @@ The postcards (above all "Formentor Sunset") are a colour and mood reference onl
 | `--head` | #6B1B1D | #EDB09A | Headings on the page |
 | `--good` | #11545E | #8CC3C6 | The word 答對了 on the page |
 | `--dark` / `--cream` | #26140F / #FBF3E2 | same | Text on coloured blocks; the menu's ground |
-| `--wine` | #6B1B1D | #84282A | The main button; the card table |
+| `--wine` | #6B1B1D | #84282A | The main button; the card table; 聯絡 on the front page |
 | `--orange` | #CA6641 | #C86842 | 疊牌 and the open place in the menu: the leading colour |
 | `--teal` / `--deep` | #11545E / #0B3C46 | #0F4650 / #0A323B | Stories; correct answers / the felt of the tile tables |
 | `--sun` | #E8B455 | #D09E45 | 香港舊事; the paragraph being read aloud |
@@ -69,7 +69,7 @@ Pages: going in, the page comes a little way from the right; coming back, from t
 ## Use
 
 - Words on every button; no icons alone. Everything tapped is at least 44px, main buttons 56px or more, with two exceptions that the width of the phone forces: the points of the 象棋 board (43px at 390 wide, 41px there at 特大, 35px at 320 wide) and the 144-tile 疊牌 boards at 320 wide (42px; 44px or more at 390).
-- The bottom menu has five places and is on every page except in play, where 返回 stands at the top left and the game's own buttons at the bottom.
+- The bottom menu has six places and is on every page except in play, where 返回 stands at the top left and the game's own buttons at the bottom.
 - The first screen of the front page holds the date, the 字體 button and one main button, 疊牌, at all three text sizes on a 390 by 660 page.
 - 返回 in a game goes back to the page it was opened from (首頁 or 遊戲).
 - What is chosen is marked by more than colour: 已選, an underline, a raised tile or a ring.

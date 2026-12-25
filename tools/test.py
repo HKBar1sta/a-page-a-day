@@ -1,7 +1,7 @@
 """All checks of the built index.html, in the system's WebKit. Run tools/build.py first.
 
     python3 tools/test.py            everything: the page's own parts and every game's tests, side by side
-    python3 tools/test.py layout     one part (content, layout, play, saved, shared, colour) one game (stack, bigtwo ...) or motion
+    python3 tools/test.py layout     one part (content, layout, play, saved, shared, colour) one game (stack, bigtwo ...) motion or contacts
 Ends with ALL PASSED, or FAILED and a list.
 """
 import json, os, re, subprocess, sys, time
@@ -23,7 +23,7 @@ size = lambda s: f'localStorage.setItem("mryy.size","{s}");'
 def content():
     from browser import Page, URL
     import opencc
-    text = rd("src/content.js") + rd("src/app.js") + rd("src/index.src.html") + "".join(rd(f"src/games/{g}.js") for g in GAMES)
+    text = rd("src/content.js") + rd("src/app.js") + rd("src/index.src.html") + rd("src/contacts.js") + "".join(rd(f"src/games/{g}.js") for g in GAMES)
     han = sorted(set(re.findall(r"[\u4e00-\u9fff]", text)))
     s2t = opencc.OpenCC("s2t"); fine = set("丑台吃后床游秘里着羣麪裏糭系余干松鑒局几布咸谷面准范雇采郁岳征制胡須借回向志炮升庄御朴累千秋丰沖出曲板折周卷卜仆只於夸了表致扎合杆托注念伙占舍才云同家别唇污厘么凶划岩峰恒斗涌灶群")
     odd = [c for c in han if s2t.convert(c) != c and c not in fine]
@@ -53,7 +53,7 @@ def content():
         check(want in t, f"calendar {d}: {want} not in {t}"); fails.extend(q.errors()); q.close()
 
 
-PAGES = ["#/", "#/story", "#/story/2", "#/story/8", "#/story/snake", "#/idiom", "#/idiom/say", "#/idiom/poem", "#/old", "#/game", "#/mj", "#/mj/hide"]
+PAGES = ["#/", "#/story", "#/story/2", "#/story/8", "#/story/snake", "#/idiom", "#/idiom/say", "#/idiom/poem", "#/old", "#/game", "#/mj", "#/mj/hide", "#/call", "#/call/set", "#/call/set/new", "#/call/set/copy", "#/call/set/paste"]
 OVER = '''(()=>{const W=innerWidth,r=[];document.querySelectorAll("#app h1,#app h2,#app b,#app p,#app a,#app button,#app i,#app span,#app summary,#app .n,nav a").forEach(e=>{
   const x=e.getBoundingClientRect();if(!x.width||e.closest("svg")||e.classList.contains("v"))return;if(x.right>W+1||x.left<-1||e.scrollWidth>e.clientWidth+2&&!["inline","contents"].includes(getComputedStyle(e).display))r.push((e.className||e.tagName)+":"+e.textContent.slice(0,10))});
   if(document.documentElement.scrollWidth>W+1)r.push("page wider than the screen");return r})()'''
@@ -175,7 +175,7 @@ def saved():
     p.goto(URL + "#/story/5"); check("上一集你猜" in p.text(), "an old guess is lost"); check(p.js("location.hash") == "#/story/5", "old address")
     check(p.js("localStorage.getItem('mryy.done')") in ("[0,1,2,3]", "[0,1,2,3,4]"), "old progress was rewritten"); print("carried over:", re.sub(r"\s+", " ", p.text("article h1"))); fails.extend(p.errors()); p.close()
     # damaged values of every kind must not stop any page
-    keys = ["size", "done", "guess", "seen.i", "seen.t", "now.i", "now.s", "now.p", "now.t"] + ["g." + g for g in GAMES]
+    keys = ["people", "draft", "alt.wa", "size", "done", "guess", "seen.i", "seen.t", "now.i", "now.s", "now.p", "now.t"] + ["g." + g for g in GAMES]
     for bad in ("{", "null", '"x"', "[]", "{}", "-5", '[null,"a",99]', '{"keys":["x"],"at":9}', '{"v":1,"s":{}}', '{"v":1,"s":{"started":true}}', '{"toString":null}', '{"0":{"toString":null},"1":{"toString":null}}'):
         q = Page(init="".join(f"localStorage.setItem('mryy.{k}',{json.dumps(bad)});" for k in keys)); q.goto(URL)
         for h in PAGES + [f"#/game/{g}" for g in GAMES]:
@@ -247,8 +247,8 @@ def everything(names):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["--one"]: raise SystemExit(one(a[1]))
-    names = [n for n in list(PARTS) + ["motion"] + GAMES if not a or any(n.startswith(x) for x in a)]
-    wrong = [x for x in a if not any(n.startswith(x) for n in list(PARTS) + ["motion"] + GAMES)]
+    names = [n for n in list(PARTS) + ["motion", "contacts"] + GAMES if not a or any(n.startswith(x) for x in a)]
+    wrong = [x for x in a if not any(n.startswith(x) for n in list(PARTS) + ["motion", "contacts"] + GAMES)]
     if wrong: print("no such part:", *wrong); raise SystemExit(1)
     lost = [g for g in GAMES if not (ROOT / f"tools/tests/test_{g}.py").exists()]
     if lost: print("no test file for", lost); raise SystemExit(1)

@@ -18,6 +18,7 @@ A phone web app in Traditional Chinese for older Hong Kong readers: a daily page
 | `index.html` | **Built file. Never edit by hand.** This is what the live site serves |
 | `src/content.js` | Stories, puzzles, questions, solar-term notes, festivals |
 | `src/app.js` | Pages, question banks, 麻雀配對, calendar, read-aloud, drawings (SVG in code), mahjong tiles |
+| `src/contacts.js` | 聯絡: people typed in on the phone, calls, WhatsApp, 微信, weather, YouTube, 999, and 家人設定 |
 | `src/games/_shared.js` | What every game shares: saving, going back a step, timers, the game screen, cards, dominoes |
 | `src/games/<id>.js`, `.css` | One game each: `stack`, `mahjong`, `bigtwo`, `chess`, `tiengow` |
 | `src/index.src.html` | Page shell, all other CSS, and the `DRAMAS` list (empty) |
@@ -33,7 +34,7 @@ Read these before related work:
 - `docs/DECISIONS.md`: what was decided, by whom, and why
 - `docs/DESIGN.md`: colours, type, layout, accessibility
 - `docs/CONTENT.md`: writing rules, data formats, story notes
-- `docs/SPEC.md`: what version 2 set out to be
+- `docs/SPEC.md`: what version 2 set out to be; `docs/SPEC-contacts.md`: 聯絡
 - `docs/GAMES.md`: how a game is written; `docs/RULES.md`: the rules each game follows, with sources
 - `docs/BACKLOG.md`: open items
 - `docs/trivia-sources.md`: source for each trivia answer
@@ -65,7 +66,7 @@ Commit or push only when the owner asks. A push to the published branch changes 
 
 ## Things that will trip you up
 
-- **Saved progress must survive every update.** All keys start with `mryy.`: `size`; `done` and `guess` (first serial, by episode number); `done.<id>` and `guess.<id>` (the other serials); `seen.<bank>` and `now.<bank>` (which puzzles and questions have been done, by their own text, and whether the present one has been answered); `g.<game>` (a game in progress) and `bad.<game>` (a save that could not be read). Never reorder episodes, change a serial's or tale's `id`, or rename a key without a migration.
+- **Saved progress must survive every update.** All keys start with `mryy.`: `size`; `done` and `guess` (first serial, by episode number); `done.<id>` and `guess.<id>` (the other serials); `seen.<bank>` and `now.<bank>` (which puzzles and questions have been done, by their own text, and whether the present one has been answered); `g.<game>` (a game in progress) and `bad.<game>` (a save that could not be read); `people`, `face.<id>`, `alt.wa`, `alt.yt`, `bad.people`, `draft` (a half-filled form), `room` (written and removed at once, to see that space is left) (聯絡). Never reorder episodes, change a serial's or tale's `id`, or rename a key without a migration.
 - **Rewording a question makes it new.** The banks remember an item by its first field.
 - **Never add `apple-mobile-web-app-capable` or a manifest.** Either can move the saved progress of an icon already on the home screen.
 - **Trivia is grouped by position.** Each block of five is one set, so the total must be a multiple of 5, as must each puzzle bank. The tests check that no question in a set gives another away.
@@ -73,6 +74,9 @@ Commit or push only when the owner asks. A push to the published branch changes 
 - **Leave paragraphs in the `p: [ ... ]` form** with no `]` inside; the build relies on it.
 - **A game's fault must not stop the page.** Each game has its own script block and runs inside `guard`.
 - **Dates use Hong Kong time**, whatever the phone's time zone. **The calendar ends in 2040**; after that the page hides lunar dates, solar terms and festivals.
+- **聯絡 holds real phone numbers on the phone.** Never put a real name, number or photo in the code, tests or `docs/`. Every page under `hkbar1sta.github.io` can read them, so no site there may load outside scripts.
+- **999 is never pressed in a test.** Its page has no address and closes when the app is left, so that nothing but 緊急 999 can bring it up. Keep it so.
+- **Class names are shared by the whole page.** 聯絡 uses the prefix `c-`; unprefixed names of its own once changed the 打麻雀 table.
 - **麻雀配對 is in memory only** and resets on reload. The other games save after every move.
 - **iPhone text-size settings don't affect the app.** It has its own 字體 button. The page follows the phone's dark setting.
 - **Read-aloud needs a Cantonese voice** on the phone (`zh-HK` or `yue`).

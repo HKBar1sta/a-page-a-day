@@ -278,6 +278,7 @@ function home(){
   app.innerHTML=`<section class="hero">${heroArt()}<p>${hi}</p><h1 class="v" tabindex="-1">每日一頁</h1>${sizeBtn()}</section>
   <section class="date"><div class="n" aria-hidden="true">${t.d}</div><div class="d"><b>${num(t.m)}月</b><b>星期${t.wd}</b></div><p class="l">${yr(t.y)}年${num(t.m)}月${num(t.d)}日${t.L?`<br>農曆${gz(t.L.y)}${t.L.leap?"閏":""}${LM[t.L.m]}${LD(t.L.d)}`:""}</p>${hasGame("stack")?`<a class="btn now" href="#/game/stack">疊牌：${pileText()}</a>`:""}</section>
   <section class="today">${tm}${t.next&&t.next.a===0&&t.term&&t.term.ago===0&&t.next.n.startsWith(TERMS[t.term.k])?"":nx}${store.full?`<p><strong>進度未能儲存</strong>手機的儲存空間可能已滿，關閉後進度或會失去。請告訴家人。</p>`:""}</section>
+  ${typeof CONTACTS!=="undefined"?CONTACTS.band():""}
   ${hasGame("stack")?`<a class="band b0" href="#/game/stack"><h2 class="v">疊牌</h2><div class="art">${pileArt()}</div><div class="in"><p>找出兩張相同的牌，逐對取走。不計時，慢慢玩。</p><span class="btn">${pileText()}</span></div></a>`:""}
   <a class="band b1" href="${e?epLink(e.s,e.i):"#/story/"+tale.id}">${tongLau()}<div class="in">${e?`連載故事<b>第${num(e.i+1)}集<br>${e.s.eps[e.i].t}</b>`:`今日故事<b>${tale.t}</b>`}<span class="btn light">${e&&e.i>0?"繼續看":"開始看"}</span></div><h2 class="v${vt.length>5?" long":""}">${vt}</h2></a>
   <a class="band b4" href="#/old"><h2>香港舊事</h2><p>巴士、電視、電影、老地方。你還記得多少？</p><span class="btn">開始答</span>${busArt()}</a>
@@ -372,7 +373,7 @@ function route(keep){
   if(typeof leaveGame==="function")leaveGame();
   document.body.classList.toggle("playing",on);if(!on)from=a?"#/game":"#/";
   if(on){openGame(b);if(!keep){scrollTo(0,0);const h=$("h1");h&&h.focus({preventScroll:true})}return}
-  a==="story"?(b?story(b,c):stories()):a==="idiom"?idiom(b==="say"?"s":b==="poem"?"p":"i"):a==="old"?old():a==="mj"?mj(b==="hide"?"hide":"open"):a==="game"?gamesPage():home();
+  a==="story"?(b?story(b,c):stories()):a==="idiom"?idiom(b==="say"?"s":b==="poem"?"p":"i"):a==="old"?old():a==="mj"?mj(b==="hide"?"hide":"open"):a==="game"?gamesPage():a==="call"&&typeof CONTACTS!=="undefined"?CONTACTS.open(b,c):home();
   const at=a==="mj"?"game":a||"home";
   document.querySelectorAll("nav a").forEach(x=>x.dataset.k===at?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current"));
   if(!keep){scrollTo(0,0);const h=$("h1");h&&h.focus({preventScroll:true})}

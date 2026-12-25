@@ -20,13 +20,13 @@ game_js = {g: read(f"src/games/{g}.js") for g in games}
 game_css = "\n".join(read(f"src/games/{g}.css") for g in games if (ROOT / f"src/games/{g}.css").exists())
 # Each game has a script block of its own, so that a fault in one cannot stop the others or the stories.
 # "use strict" keeps the functions inside a game's braces there; without it they replace the page's own of the same name.
-blocks = "\n</script>\n<script>\n".join([shared, *('"use strict";\n' + js for js in game_js.values())])
+blocks = "\n</script>\n<script>\n".join([shared, *('"use strict";\n' + js for js in game_js.values()), '"use strict";\n' + read("src/contacts.js")])
 cal = json.dumps(json.loads(read("src/cal.json")), separators=(",", ":"), ensure_ascii=False)
 wide = lambda s: {c for c in s if ord(c) > 0x2000}  # Chinese characters and punctuation
 
 # Titles set in the poster font. The serial's title is added automatically;
 # add any other new poster-font heading here.
-POSTER = set("香港舊事每日一頁成語填字俗麻雀配對故民間電視劇猜看好遊戲疊牌打鋤大D中國象棋天九詩詞0123456789")
+POSTER = set("香港舊事每日一頁成語填字俗麻雀配對故民間電視劇猜看好遊戲疊牌打鋤大D中國象棋天九詩詞聯絡0123456789")
 POSTER |= {c for t in re.findall(r'\n  title: "([^"]+)"', content) for c in t}
 # Ming font: everything except story paragraphs, which use the phone's own font.
 MING = wide(re.sub(r"p: \[.*?\]", "", content, flags=re.S)) | wide(app) | wide(blocks)

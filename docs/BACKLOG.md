@@ -2,6 +2,8 @@
 
 ## Do first
 
+0. **聯絡 on a real iPhone, before it is set up for the reader:** each button from the home-screen icon, coming back to the app, the photo picker, copy and paste, people still there after closing it, and the call steps given for WhatsApp and 微信. Never press 致電 999.
+
 1. **Try the new version on the real iPhone:** the icon opens the new page, earlier progress is still there, 疊牌 at all three sizes, Cantonese read-aloud, text sizes, the phone's dark setting.
 2. **Watch it being used**, above all 疊牌 and the first minute of each new game.
 3. **Have a fluent reader check all the Chinese**, the two new serials first.

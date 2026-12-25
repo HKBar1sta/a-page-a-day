@@ -98,3 +98,14 @@ Left out on purpose: a few sensitive subjects, listed in the private notes. Addi
 | 香港舊事: 「不是這個，再選一次」 takes the place of 「第一題，共五題」 for a moment | Claude | Three reviews: as an added line it moved the answers from under the finger and pushed the last behind the menu |
 | A wrong pair in 麻雀配對 settles down; the shake is gone. The seal no longer bounces | Claude | Mistakes are harmless; calm |
 | Nothing loops. No movement while a story is read, except the paragraph being read aloud | Claude | |
+
+## 聯絡, 25 December 2026
+
+| Decision | By |
+|---|---|
+| Inside 每日一頁, with a sixth menu place and a block on the front page | Owner |
+| Phone, WhatsApp and 微信; weather, YouTube and 999; photo and name | Owner |
+| Names, numbers and photos are typed in on the phone and stay there | Owner |
+| 微信 shows whom to look for, since no documented link to one person's chat was found | Owner |
+| 緊急 999 at the top of 聯絡, on a page that asks first and has no address | Claude |
+| People can be copied as text and pasted on another phone; changes only where ticked | Claude |
